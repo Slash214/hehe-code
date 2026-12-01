@@ -8,7 +8,6 @@ import type {
   DesktopPreviewTabState,
   DesktopSnapShotEvent,
 } from "@t3tools/contracts";
-import { exposeClerkBridge } from "@clerk/electron/preload";
 import { contextBridge, ipcRenderer, webFrame, webUtils } from "electron";
 
 import * as IpcChannels from "./ipc/channels.ts";
@@ -31,7 +30,7 @@ function isSnapShotEvent(value: unknown): value is DesktopSnapShotEvent {
   );
 }
 
-exposeClerkBridge({ passkeys: true });
+// Hehe Code: Clerk preload bridge disabled (zero external auth telemetry).
 
 // Runs before any app script reads localStorage. See DesktopLegacyLocalStorage.
 try {
@@ -103,20 +102,27 @@ function unwrapEnsureSshEnvironmentResult(result: unknown) {
   return result as Awaited<ReturnType<DesktopBridge["ensureSshEnvironment"]>>;
 }
 
+let cachedAppBranding: ReturnType<DesktopBridge["getAppBranding"]> | undefined;
+let cachedLocalEnvironmentBootstraps: ReturnType<DesktopBridge["getLocalEnvironmentBootstraps"]> = [];
+let cachedBootstrapsAt = 0;
+let cachedLocalEnvironmentEnabled: boolean | undefined;
+const LOCAL_BOOTSTRAPS_CACHE_TTL_MS = 500;
+
 contextBridge.exposeInMainWorld("desktopBridge", {
   getDatabaseMigrationProgress: () =>
     ipcRenderer.invoke(IpcChannels.GET_DATABASE_MIGRATION_PROGRESS_CHANNEL),
   getAppBranding: () => {
-    const result = ipcRenderer.sendSync(IpcChannels.GET_APP_BRANDING_CHANNEL);
-    if (typeof result !== "object" || result === null) {
-      return null;
+    if (cachedAppBranding !== undefined) {
+      return cachedAppBranding;
     }
-    return result as ReturnType<DesktopBridge["getAppBranding"]>;
+    const result = ipcRenderer.sendSync(IpcChannels.GET_APP_BRANDING_CHANNEL);
+    cachedAppBranding =
+      typeof result !== "object" || result === null
+        ? null
+        : (result as ReturnType<DesktopBridge["getAppBranding"]>);
+    return cachedAppBranding;
   },
-  getRelayTelemetryEnabled: () => {
-    const enabled = ipcRenderer.sendSync(IpcChannels.GET_RELAY_TELEMETRY_ENABLED_CHANNEL);
-    return enabled === null ? null : enabled === true;
-  },
+  getRelayTelemetryEnabled: () => false,
   getPathForFile: (file: File) => webUtils.getPathForFile(file),
   getClientPlatform: () => clientPlatform,
   restartAudioService: () => ipcRenderer.invoke(IpcChannels.RESTART_AUDIO_SERVICE_CHANNEL),
@@ -150,18 +156,32 @@ contextBridge.exposeInMainWorld("desktopBridge", {
     return Array.isArray(result) ? result.filter((tag) => typeof tag === "string") : [];
   },
   getLocalEnvironmentBootstraps: () => {
-    const result = ipcRenderer.sendSync(IpcChannels.GET_LOCAL_ENVIRONMENT_BOOTSTRAPS_CHANNEL);
-    if (!Array.isArray(result)) {
-      return [];
+    const now = performance.now();
+    if (cachedBootstrapsAt > 0 && now - cachedBootstrapsAt < LOCAL_BOOTSTRAPS_CACHE_TTL_MS) {
+      return cachedLocalEnvironmentBootstraps;
     }
-    return result as ReturnType<DesktopBridge["getLocalEnvironmentBootstraps"]>;
+    const result = ipcRenderer.sendSync(IpcChannels.GET_LOCAL_ENVIRONMENT_BOOTSTRAPS_CHANNEL);
+    cachedLocalEnvironmentBootstraps = Array.isArray(result)
+      ? (result as ReturnType<DesktopBridge["getLocalEnvironmentBootstraps"]>)
+      : [];
+    cachedBootstrapsAt = now;
+    return cachedLocalEnvironmentBootstraps;
   },
   getLocalEnvironmentBearerToken: () =>
     ipcRenderer.invoke(IpcChannels.GET_LOCAL_ENVIRONMENT_BEARER_TOKEN_CHANNEL),
-  getLocalEnvironmentEnabled: () =>
-    ipcRenderer.sendSync(IpcChannels.GET_LOCAL_ENVIRONMENT_ENABLED_CHANNEL) !== false,
-  setLocalEnvironmentEnabled: (enabled) =>
-    ipcRenderer.invoke(IpcChannels.SET_LOCAL_ENVIRONMENT_ENABLED_CHANNEL, enabled),
+  getLocalEnvironmentEnabled: () => {
+    if (cachedLocalEnvironmentEnabled !== undefined) {
+      return cachedLocalEnvironmentEnabled;
+    }
+    cachedLocalEnvironmentEnabled =
+      ipcRenderer.sendSync(IpcChannels.GET_LOCAL_ENVIRONMENT_ENABLED_CHANNEL) !== false;
+    return cachedLocalEnvironmentEnabled;
+  },
+  setLocalEnvironmentEnabled: (enabled) => {
+    cachedLocalEnvironmentEnabled = enabled;
+    cachedBootstrapsAt = 0;
+    return ipcRenderer.invoke(IpcChannels.SET_LOCAL_ENVIRONMENT_ENABLED_CHANNEL, enabled);
+  },
   getHostEnvironmentId: () => ipcRenderer.invoke(IpcChannels.GET_HOST_ENVIRONMENT_ID_CHANNEL),
   getClientSettings: () => ipcRenderer.invoke(IpcChannels.GET_CLIENT_SETTINGS_CHANNEL),
   setClientSettings: (settings) =>

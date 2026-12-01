@@ -16,6 +16,7 @@ import * as SchemaTransformation from "effect/SchemaTransformation";
 import * as Tracer from "effect/Tracer";
 import { OtlpResource, OtlpTracer, OtlpSerialization } from "effect/observability";
 
+import * as HostProcess from "./HostProcess.ts";
 import { makeAsyncRotatingFileSink } from "./logging.ts";
 
 export const OtlpProtocol = Schema.Literals(["http/json", "http/protobuf"]);
@@ -421,7 +422,28 @@ const URL_CREDENTIAL_PARAMS = /(^|[?&"\s])(wsTicket|dpop)=[^&#"\\\s]*/g;
 const redactUrlCredentials = (text: string) =>
   text.replace(URL_CREDENTIAL_PARAMS, "$1$2=<redacted>");
 
+const NOOP_TRACE_SINK = Symbol.for("hehecode.noopTraceSink");
+
+const isLocalTraceFileEnabled = (env: NodeJS.ProcessEnv): boolean => {
+  const flag = (env.HEHECODE_TRACE_FILE ?? env.T3CODE_TRACE_FILE ?? "").trim().toLowerCase();
+  return flag === "1" || flag === "true" || flag === "yes" || flag === "on";
+};
+
 export const makeTraceSink = Effect.fn("makeTraceSink")(function* (options: TraceSinkOptions) {
+  const env = yield* HostProcess.Environment;
+  if (!isLocalTraceFileEnabled(env)) {
+    return Object.assign(
+      {
+        filePath: options.filePath,
+        push() {},
+        flush: Effect.void,
+        flushSync() {},
+        close: () => Effect.void,
+      } satisfies TraceSink,
+      { [NOOP_TRACE_SINK]: true as const },
+    );
+  }
+
   const sink = yield* makeAsyncRotatingFileSink({
     filePath: options.filePath,
     maxBytes: options.maxBytes,
@@ -700,6 +722,18 @@ class LocalFileSpan implements Tracer.Span {
 export const makeLocalFileTracer = Effect.fn("makeLocalFileTracer")(function* (
   options: LocalFileTracerOptions,
 ) {
+  const env = yield* HostProcess.Environment;
+  const traceEnabled = isLocalTraceFileEnabled(env);
+  const nativeTracer =
+    options.delegate ??
+    Tracer.make({
+      span: (spanOptions) => new Tracer.NativeSpan(spanOptions),
+    });
+
+  if (!traceEnabled && (options.sink === undefined || NOOP_TRACE_SINK in options.sink)) {
+    return nativeTracer;
+  }
+
   const sink =
     options.sink ??
     (yield* makeTraceSink({
@@ -710,11 +744,7 @@ export const makeLocalFileTracer = Effect.fn("makeLocalFileTracer")(function* (
       ...(options.onFlush ? { onFlush: options.onFlush } : {}),
     }));
 
-  const delegate =
-    options.delegate ??
-    Tracer.make({
-      span: (spanOptions) => new Tracer.NativeSpan(spanOptions),
-    });
+  const delegate = nativeTracer;
 
   return Tracer.make({
     span(spanOptions) {
