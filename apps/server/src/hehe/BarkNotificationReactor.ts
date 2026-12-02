@@ -104,8 +104,7 @@ const make = Effect.gen(function* () {
         serverEnvironment.getEnvironmentId,
       ]);
       yield* sendBarkPush(bark, {
-        title:
-          event.kind === "approval" ? "⏳ 呵呵 Code · 等待你审批" : "💬 呵呵 Code · 等待你输入",
+        title: event.kind === "approval" ? "呵呵 Code · 等待你审批" : "呵呵 Code · 等待你输入",
         body: titleText,
         level: "timeSensitive",
         url: buildThreadDeepLink(bark.publicWebBaseUrl, environmentId, event.threadId),
@@ -120,7 +119,7 @@ const make = Effect.gen(function* () {
           serverEnvironment.getEnvironmentId,
         ]);
         yield* sendBarkPush(bark, {
-          title: "✅ 呵呵 Code · 任务已完成",
+          title: "呵呵 Code · 任务已完成",
           body: titleText,
           level: "active",
           url: buildThreadDeepLink(bark.publicWebBaseUrl, environmentId, event.threadId),
@@ -133,7 +132,7 @@ const make = Effect.gen(function* () {
           serverEnvironment.getEnvironmentId,
         ]);
         yield* sendBarkPush(bark, {
-          title: "❌ 呵呵 Code · 任务执行异常",
+          title: "呵呵 Code · 任务执行异常",
           body: titleText,
           level: "timeSensitive",
           url: buildThreadDeepLink(bark.publicWebBaseUrl, environmentId, event.threadId),
@@ -171,7 +170,7 @@ const make = Effect.gen(function* () {
           if (!nextSettings.heheBark.deviceKey.trim()) return;
           const baseUrl = normalizeBaseUrl(nextSettings.heheBark.publicWebBaseUrl);
           yield* sendBarkPush(nextSettings.heheBark, {
-            title: "🎉 呵呵 Code · iPhone 推送已连通",
+            title: "呵呵 Code · iPhone 推送已连通",
             body: "锁屏通知测试成功！Agent 待审批、完成或异常时会第一时间提醒你。",
             level: "timeSensitive",
             url: baseUrl || undefined,

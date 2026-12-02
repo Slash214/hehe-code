@@ -189,32 +189,62 @@ const DEFAULT_BOT_LIST: ReadonlyArray<HeheBotPreset> = [
 const DEFAULT_QUICK_PROMPTS: ReadonlyArray<HeheQuickPrompt> = [
   {
     id: "qp-handoff-summary",
-    title: "📋 输出交接进度速览",
+    title: "输出交接进度速览",
     prompt:
       "请汇总当前已完成事项、Git 分支状态、已对齐的接口结论与下一步待办清单，输出结构清晰的交接进度速览。",
   },
   {
     id: "qp-api-check",
-    title: "🔍 对照文档逐项核对接口",
+    title: "对照文档逐项核对接口",
     botHandle: "探索",
     prompt:
       "@探索 请对照接口文档与现有代码实体/页面调用，逐项核对请求路径、入参、返回字段及异常兜底是否有遗漏。",
   },
   {
     id: "qp-guardrail-review",
-    title: "🛡️ 异构盲审 Diff 与红线自查",
+    title: "异构盲审 Diff 与红线自查",
     botHandle: "审代码",
     prompt:
       "@审代码 请检查当前 git status 与 git diff 的全部未提交改动，核查是否越界修改禁改模块，并排查潜在边界 Bug。",
   },
   {
     id: "qp-implement-plan",
-    title: "⚡ 按敲定方案分步落地",
+    title: "按敲定方案分步落地",
     botHandle: "开发",
     prompt:
       "@开发 请严格按照上方敲定的技术方案与项目代码隔离规范分步实现代码，完成后运行类型检查与编译验证。",
   },
 ];
+
+export type HeheQuickPromptIconKind = "clipboard" | "search" | "shield" | "code" | "terminal";
+
+export function resolveQuickPromptIconKind(entry: HeheQuickPrompt): HeheQuickPromptIconKind {
+  if (
+    entry.id === "qp-handoff-summary" ||
+    entry.title.includes("交接") ||
+    entry.title.includes("总结")
+  ) {
+    return "clipboard";
+  }
+  if (entry.id === "qp-api-check" || entry.botHandle === "探索" || entry.title.includes("核对")) {
+    return "search";
+  }
+  if (
+    entry.id === "qp-guardrail-review" ||
+    entry.botHandle === "审代码" ||
+    entry.title.includes("审")
+  ) {
+    return "shield";
+  }
+  if (
+    entry.id === "qp-implement-plan" ||
+    entry.botHandle === "开发" ||
+    entry.title.includes("落地")
+  ) {
+    return "code";
+  }
+  return "terminal";
+}
 
 const VALID_ACCENTS = new Set<HeheBotAccent>(["indigo", "emerald", "amber", "cyan", "rose"]);
 const VALID_RUNTIME_MODES = new Set<RuntimeMode>([
@@ -313,11 +343,15 @@ function sanitizeGuardrail(value: unknown): HeheProjectGuardrail | null {
   };
 }
 
+function stripLeadingEmoji(raw: string): string {
+  return raw.replace(/^[\p{Extended_Pictographic}\uFE0F\u200D]+\s*/gu, "").trim();
+}
+
 function sanitizeQuickPrompt(value: unknown): HeheQuickPrompt | null {
   if (typeof value !== "object" || value === null) return null;
   const record = value as Record<string, unknown>;
   const id = typeof record.id === "string" ? record.id.trim() : "";
-  const title = typeof record.title === "string" ? record.title.trim() : "";
+  const title = typeof record.title === "string" ? stripLeadingEmoji(record.title) : "";
   const prompt = typeof record.prompt === "string" ? record.prompt.trim() : "";
   if (!id || !title || !prompt) return null;
   const botHandle =

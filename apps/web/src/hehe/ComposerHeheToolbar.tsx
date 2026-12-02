@@ -10,8 +10,16 @@ import {
   AlertTriangleIcon,
   BotIcon,
   CheckIcon,
+  ClipboardListIcon,
+  CodeXmlIcon,
+  CompassIcon,
+  FileSearchIcon,
+  LayersIcon,
+  MonitorSmartphoneIcon,
+  ScaleIcon,
   Settings2Icon,
   ShieldCheckIcon,
+  TerminalIcon,
   ZapIcon,
 } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -28,9 +36,11 @@ import {
   formatHeheDriverLabel,
   type HeheBotPreset,
   type HeheHandoffRequest,
+  type HeheQuickPrompt,
   matchForbiddenGuardrailPaths,
   resolveBotPreferredProviderPick,
   resolveMatchingGuardrails,
+  resolveQuickPromptIconKind,
   setActiveComposerBot,
   setActiveProjectGuardrailKeys,
   subscribeHeheHandoffRequests,
@@ -168,15 +178,18 @@ export function ComposerHeheToolbar(props: ComposerHeheToolbarProps) {
                 }}
               >
                 <div className="flex min-w-52 items-center justify-between gap-3">
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-1.5 font-medium text-xs">
-                      <span>@{bot.handle}</span>
-                      <span className="text-muted-foreground">· {bot.name}</span>
-                    </div>
-                    <div className="truncate text-2xs text-muted-foreground">
-                      {bot.preferredDriver
-                        ? formatHeheDriverLabel(bot.preferredDriver)
-                        : bot.description}
+                  <div className="flex min-w-0 items-start gap-2">
+                    <span className="mt-0.5 text-muted-foreground">{renderBotRoleIcon(bot)}</span>
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5 font-medium text-xs">
+                        <span>@{bot.handle}</span>
+                        <span className="text-muted-foreground">· {bot.name}</span>
+                      </div>
+                      <div className="truncate text-2xs text-muted-foreground">
+                        {bot.preferredDriver
+                          ? formatHeheDriverLabel(bot.preferredDriver)
+                          : bot.description}
+                      </div>
                     </div>
                   </div>
                   {isSelected ? (
@@ -233,9 +246,12 @@ export function ComposerHeheToolbar(props: ComposerHeheToolbarProps) {
                 setPromptMenuOpen(false);
               }}
             >
-              <div className="max-w-64">
-                <div className="truncate font-medium text-xs">{entry.title}</div>
-                <div className="truncate text-2xs text-muted-foreground">{entry.prompt}</div>
+              <div className="flex max-w-68 items-start gap-2.5">
+                <span className="mt-0.5 text-muted-foreground">{renderQuickPromptIcon(entry)}</span>
+                <div className="min-w-0 flex-1">
+                  <div className="truncate font-medium text-xs">{entry.title}</div>
+                  <div className="truncate text-2xs text-muted-foreground">{entry.prompt}</div>
+                </div>
               </div>
             </MenuItem>
           ))}
@@ -283,4 +299,36 @@ export function ComposerHeheToolbar(props: ComposerHeheToolbarProps) {
       ) : null}
     </div>
   );
+}
+
+function renderBotRoleIcon(bot: HeheBotPreset) {
+  switch (bot.handle) {
+    case "探索":
+      return <CompassIcon aria-hidden="true" className="size-3.5 shrink-0" />;
+    case "架构":
+      return <LayersIcon aria-hidden="true" className="size-3.5 shrink-0" />;
+    case "开发":
+      return <CodeXmlIcon aria-hidden="true" className="size-3.5 shrink-0" />;
+    case "审代码":
+      return <ScaleIcon aria-hidden="true" className="size-3.5 shrink-0" />;
+    case "控屏":
+      return <MonitorSmartphoneIcon aria-hidden="true" className="size-3.5 shrink-0" />;
+    default:
+      return <BotIcon aria-hidden="true" className="size-3.5 shrink-0" />;
+  }
+}
+
+export function renderQuickPromptIcon(entry: HeheQuickPrompt) {
+  switch (resolveQuickPromptIconKind(entry)) {
+    case "clipboard":
+      return <ClipboardListIcon aria-hidden="true" className="size-3.5 shrink-0" />;
+    case "search":
+      return <FileSearchIcon aria-hidden="true" className="size-3.5 shrink-0" />;
+    case "shield":
+      return <ShieldCheckIcon aria-hidden="true" className="size-3.5 shrink-0" />;
+    case "code":
+      return <CodeXmlIcon aria-hidden="true" className="size-3.5 shrink-0" />;
+    default:
+      return <TerminalIcon aria-hidden="true" className="size-3.5 shrink-0" />;
+  }
 }

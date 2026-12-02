@@ -105,6 +105,7 @@ import {
   useHeheGuardrails,
   useHeheQuickPrompts,
 } from "./botStore";
+import { renderQuickPromptIcon } from "./ComposerHeheToolbar";
 import {
   createTestPushTimestamp,
   type HeheStudioTab,
@@ -1024,7 +1025,7 @@ function GuardrailsTabPanel() {
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
           <Input
             value={qpTitle}
-            placeholder="按钮标题（如：📋 交接总结）"
+            placeholder="按钮标题（如：输出交接总结）"
             onChange={(event) => setQpTitle(event.target.value)}
           />
           <Input
@@ -1048,8 +1049,9 @@ function GuardrailsTabPanel() {
           {quickPrompts.map((qp) => (
             <div
               key={qp.id}
-              className="flex items-center justify-between gap-2 rounded-lg border border-border bg-muted/25 px-3 py-2"
+              className="flex items-center justify-between gap-2.5 rounded-lg border border-border bg-muted/25 px-3 py-2"
             >
+              <span className="text-muted-foreground">{renderQuickPromptIcon(qp)}</span>
               <div className="min-w-0 flex-1">
                 <div className="truncate text-xs font-medium text-foreground">
                   {qp.title}
