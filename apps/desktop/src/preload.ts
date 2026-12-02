@@ -103,7 +103,8 @@ function unwrapEnsureSshEnvironmentResult(result: unknown) {
 }
 
 let cachedAppBranding: ReturnType<DesktopBridge["getAppBranding"]> | undefined;
-let cachedLocalEnvironmentBootstraps: ReturnType<DesktopBridge["getLocalEnvironmentBootstraps"]> = [];
+let cachedLocalEnvironmentBootstraps: ReturnType<DesktopBridge["getLocalEnvironmentBootstraps"]> =
+  [];
 let cachedBootstrapsAt = 0;
 let cachedLocalEnvironmentEnabled: boolean | undefined;
 const LOCAL_BOOTSTRAPS_CACHE_TTL_MS = 500;

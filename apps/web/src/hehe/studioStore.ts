@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 
-export type HeheStudioTab = "supervisor" | "bots" | "automation" | "bark";
+export type HeheStudioTab = "supervisor" | "bots" | "guardrails" | "automation" | "bark";
 
 interface HeheStudioDialogState {
   readonly open: boolean;

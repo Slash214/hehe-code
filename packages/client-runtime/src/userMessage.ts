@@ -32,17 +32,42 @@ export const IDLE_COMPACTION_TITLES = {
 
 const LEGACY_AUTOMATION_PREFIX = /^\[Triggered by schedule task: [^\r\n]+\]\r?\n\r?\n/;
 const LEGACY_AUTOMATION_MESSAGE_ID = /^scheduled-task-message:(.+):\d+:(?:scheduled|manual)$/;
+const HEHE_GUARDRAILS_PATTERN =
+  /^<hehe_project_guardrails(?:\s+[^>]*)?>[\s\S]*?<\/hehe_project_guardrails>\r?\n\r?\n/u;
 const HEHE_BOT_ROLE_PATTERN =
-  /^(Ultrathink:\r?\n)?<hehe_bot_role\s+handle="([^"]+)"\s+name="([^"]*)">[\s\S]*?<\/hehe_bot_role>\r?\n\r?\n/u;
+  /^<hehe_bot_role\s+handle="([^"]+)"\s+name="([^"]*)">[\s\S]*?<\/hehe_bot_role>\r?\n\r?\n/u;
 
-function stripHeheBotRolePrompt(text: string): string {
-  const match = HEHE_BOT_ROLE_PATTERN.exec(text);
-  if (!match) return text;
-  const ultrathinkPrefix = match[1] ?? "";
-  const handle = (match[2] ?? "").trim();
-  const body = text.slice(match[0].length);
-  const bodyShowsHandle = handle.length > 0 && body.toLowerCase().includes(handle.toLowerCase());
-  const visibleBody = handle.length > 0 && !bodyShowsHandle ? `${handle} ${body}` : body;
+function stripHeheInjectedBlocks(text: string): string {
+  let ultrathinkPrefix = "";
+  let rest = text;
+  const ultrathinkMatch = /^(Ultrathink:\r?\n)/u.exec(rest);
+  if (ultrathinkMatch) {
+    ultrathinkPrefix = ultrathinkMatch[1] ?? "";
+    rest = rest.slice(ultrathinkPrefix.length);
+  }
+
+  let injectedHandle = "";
+  let changed = true;
+  while (changed) {
+    changed = false;
+    const guardrailMatch = HEHE_GUARDRAILS_PATTERN.exec(rest);
+    if (guardrailMatch) {
+      rest = rest.slice(guardrailMatch[0].length);
+      changed = true;
+    }
+    const botMatch = HEHE_BOT_ROLE_PATTERN.exec(rest);
+    if (botMatch) {
+      injectedHandle = (botMatch[1] ?? "").trim();
+      rest = rest.slice(botMatch[0].length);
+      changed = true;
+    }
+  }
+
+  if (!injectedHandle) {
+    return `${ultrathinkPrefix}${rest}`;
+  }
+  const bodyShowsHandle = rest.toLowerCase().includes(injectedHandle.toLowerCase());
+  const visibleBody = !bodyShowsHandle ? `${injectedHandle} ${rest}` : rest;
   return `${ultrathinkPrefix}${visibleBody}`;
 }
 
@@ -118,7 +143,7 @@ export function resolveUserMessagePresentation(message: {
       scheduledTaskId: legacyTaskId === undefined ? undefined : ScheduledTaskId.make(legacyTaskId),
     };
   }
-  const unwrappedText = stripHeheBotRolePrompt(message.text);
+  const unwrappedText = stripHeheInjectedBlocks(message.text);
   return {
     // The agent needs words to start a turn; people sent only the attachments.
     text: isAttachmentOnlyBootstrapPrompt(unwrappedText) ? "" : unwrappedText,

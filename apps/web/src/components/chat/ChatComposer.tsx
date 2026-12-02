@@ -264,7 +264,13 @@ const isEnvironmentRequestInvalidError = Schema.is(EnvironmentRequestInvalidErro
 import { toastManager } from "../ui/toast";
 import { m as resolveMessage } from "../../i18n/messages";
 import { BotIcon, BuildingIcon, PlayIcon, ReplyIcon, XIcon } from "lucide-react";
-import { setActiveComposerBot, useActiveComposerBot } from "../../hehe/botStore";
+import {
+  formatHeheDriverLabel,
+  resolveBotPreferredProviderPick,
+  setActiveComposerBot,
+  useActiveComposerBot,
+} from "../../hehe/botStore";
+import { ComposerHeheToolbar } from "../../hehe/ComposerHeheToolbar";
 import { openHeheStudioDialog } from "../../hehe/studioStore";
 import { useNavigate } from "@tanstack/react-router";
 import { assistantCitationLabel } from "@t3tools/shared/assistantCitations";
@@ -2292,12 +2298,15 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
         if (item.bot.runtimeMode && compatibleRuntimeModes.includes(item.bot.runtimeMode)) {
           handleRuntimeModeChange(item.bot.runtimeMode);
         }
+        const preferredPick = resolveBotPreferredProviderPick({
+          bot: item.bot,
+          providerStatuses,
+        });
         if (
-          item.bot.preferredInstanceId &&
-          item.bot.preferredModel &&
-          getModelDisabledReason(item.bot.preferredInstanceId, item.bot.preferredModel) === null
+          preferredPick &&
+          getModelDisabledReason(preferredPick.instanceId, preferredPick.model) === null
         ) {
-          onProviderModelSelect(item.bot.preferredInstanceId, item.bot.preferredModel, {
+          onProviderModelSelect(preferredPick.instanceId, preferredPick.model, {
             focusComposer: false,
           });
         }
@@ -4166,6 +4175,9 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                       <BotIcon aria-hidden="true" className="size-3.5 shrink-0" />
                       <span className="truncate">
                         @{activeHeheBot.handle} · {activeHeheBot.name}
+                        {activeHeheBot.preferredDriver
+                          ? ` (${formatHeheDriverLabel(activeHeheBot.preferredDriver)})`
+                          : ""}
                       </span>
                       <button
                         type="button"
@@ -4346,7 +4358,32 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                 )}
               >
                 {composerAttachButton && !dictationTakesFooter ? (
-                  <div className="me-2">{composerAttachButton}</div>
+                  <div className="me-1">{composerAttachButton}</div>
+                ) : null}
+                {!dictationTakesFooter && !isChoiceOnlyPendingQuestion ? (
+                  <div className="me-2">
+                    <ComposerHeheToolbar
+                      composerDraftTargetKey={composerDraftTargetKey}
+                      routeThreadRef={activeThreadId ? routeThreadRef : null}
+                      activeProjectKeys={[
+                        activeProjectId,
+                        projectName,
+                        gitCwd,
+                        pullRequestRepository,
+                      ].filter((item): item is string => Boolean(item && item.trim().length > 0))}
+                      selectedProvider={selectedProvider}
+                      providerStatuses={providerStatuses}
+                      compatibleRuntimeModes={compatibleRuntimeModes}
+                      getModelDisabledReason={getModelDisabledReason}
+                      onProviderModelSelect={onProviderModelSelect}
+                      onRuntimeModeChange={handleRuntimeModeChange}
+                      onApplyPromptText={(nextText) => {
+                        applyPromptReplacementStable(0, promptRef.current.length, nextText, {
+                          focusEditorAfterReplace: true,
+                        });
+                      }}
+                    />
+                  </div>
                 ) : null}
                 <div
                   data-chat-composer-actions="right"

@@ -109,7 +109,11 @@ import {
   resolveSelectableProviderInstanceEntry,
   type ProviderInstanceEntry,
 } from "../providerInstances";
-import { applyHeheBotRolePrompt, resolveOutgoingHeheBot } from "../hehe/botStore";
+import {
+  applyHeheBotRolePrompt,
+  applyHeheGuardrailsPrompt,
+  resolveOutgoingHeheBot,
+} from "../hehe/botStore";
 
 type ThreadProjection = EnvironmentThread["projection"];
 type ThreadStructureRow = ThreadStructure["visibleTurnItems"][number];
@@ -1238,7 +1242,8 @@ export function formatOutgoingPrompt(params: {
   const caps = getProviderModelCapabilities(params.models, params.model, params.provider);
   const promptEffort = resolvePromptInjectedEffort(caps, effectiveEffort);
   const withBotPrompt = applyHeheBotRolePrompt(params.text, bot);
-  return applyClaudePromptEffortPrefix(withBotPrompt, promptEffort);
+  const withGuardrails = applyHeheGuardrailsPrompt(withBotPrompt);
+  return applyClaudePromptEffortPrefix(withGuardrails, promptEffort);
 }
 
 export function isCompactCommandMessage(message: ChatMessage): boolean {

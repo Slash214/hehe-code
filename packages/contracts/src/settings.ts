@@ -1219,6 +1219,57 @@ export const HeheAutomationSettings = Schema.Struct({
 });
 export type HeheAutomationSettings = typeof HeheAutomationSettings.Type;
 
+export const HeheBotAccentSchema = Schema.Literals(["indigo", "emerald", "amber", "cyan", "rose"]);
+export const HeheBotEffortSchema = Schema.Literals(["low", "medium", "high", "xhigh"]);
+
+export const HeheBotSettingEntry = Schema.Struct({
+  id: TrimmedNonEmptyString,
+  handle: TrimmedNonEmptyString,
+  aliases: Schema.optionalKey(Schema.Array(TrimmedNonEmptyString)),
+  name: TrimmedNonEmptyString,
+  description: TrimmedString,
+  accent: HeheBotAccentSchema,
+  runtimeMode: Schema.optionalKey(RuntimeMode),
+  preferredEffort: Schema.optionalKey(HeheBotEffortSchema),
+  preferredDriver: Schema.optionalKey(ProviderDriverKind),
+  preferredInstanceId: Schema.optionalKey(ProviderInstanceId),
+  preferredModel: Schema.optionalKey(TrimmedNonEmptyString),
+  systemPrompt: TrimmedNonEmptyString,
+  builtIn: Schema.optionalKey(Schema.Boolean),
+});
+export type HeheBotSettingEntry = typeof HeheBotSettingEntry.Type;
+
+export const HeheProjectGuardrailEntry = Schema.Struct({
+  projectKey: TrimmedNonEmptyString,
+  label: TrimmedString,
+  enabled: Schema.Boolean,
+  rulesPrompt: TrimmedString,
+  forbiddenGlobs: Schema.Array(TrimmedNonEmptyString),
+  sharedScratchpad: TrimmedString,
+});
+export type HeheProjectGuardrailEntry = typeof HeheProjectGuardrailEntry.Type;
+
+export const HeheQuickPromptEntry = Schema.Struct({
+  id: TrimmedNonEmptyString,
+  title: TrimmedNonEmptyString,
+  prompt: TrimmedNonEmptyString,
+  botHandle: Schema.optionalKey(TrimmedNonEmptyString),
+});
+export type HeheQuickPromptEntry = typeof HeheQuickPromptEntry.Type;
+
+export const HeheStudioSettings = Schema.Struct({
+  bots: Schema.NullOr(Schema.Array(HeheBotSettingEntry)).pipe(
+    Schema.withDecodingDefault(Effect.succeed(null)),
+  ),
+  guardrails: Schema.Array(HeheProjectGuardrailEntry).pipe(
+    Schema.withDecodingDefault(Effect.succeed([])),
+  ),
+  quickPrompts: Schema.NullOr(Schema.Array(HeheQuickPromptEntry)).pipe(
+    Schema.withDecodingDefault(Effect.succeed(null)),
+  ),
+});
+export type HeheStudioSettings = typeof HeheStudioSettings.Type;
+
 /** `on-request`: agents report only when the user asks. `auto`: they also report on their own. */
 export const AgentFeedbackMode = Schema.Literals(["off", "on-request", "auto"]);
 export type AgentFeedbackMode = typeof AgentFeedbackMode.Type;
@@ -1684,6 +1735,7 @@ export const ServerSettings = Schema.Struct({
   observability: ObservabilitySettings.pipe(Schema.withDecodingDefault(Effect.succeed({}))),
   heheBark: HeheBarkSettings.pipe(Schema.withDecodingDefault(Effect.succeed({}))),
   heheAutomation: HeheAutomationSettings.pipe(Schema.withDecodingDefault(Effect.succeed({}))),
+  heheStudio: HeheStudioSettings.pipe(Schema.withDecodingDefault(Effect.succeed({}))),
   sourceControlHosts: Schema.Record(Schema.String, SourceControlHostSettings).pipe(
     Schema.withDecodingDefault(Effect.succeed({})),
   ),
@@ -2113,6 +2165,13 @@ export const ServerSettingsPatch = Schema.Struct({
       probeRequestedAt: Schema.optionalKey(TrimmedString),
       openEgoRequestedAt: Schema.optionalKey(TrimmedString),
       importChromeRequestedAt: Schema.optionalKey(TrimmedString),
+    }),
+  ),
+  heheStudio: Schema.optionalKey(
+    Schema.Struct({
+      bots: Schema.optionalKey(Schema.NullOr(Schema.Array(HeheBotSettingEntry))),
+      guardrails: Schema.optionalKey(Schema.Array(HeheProjectGuardrailEntry)),
+      quickPrompts: Schema.optionalKey(Schema.NullOr(Schema.Array(HeheQuickPromptEntry))),
     }),
   ),
   /** Merges per host, replacing patched fields whole; redaction markers retain secrets, empty secrets remove them. A non-empty token map keeps the saved tokens of hosts it omits; an empty map clears them all. */

@@ -6,7 +6,8 @@ import { T, useGT, useMessages } from "gt-react";
 import { use, useState } from "react";
 import { type ChatMessage } from "../../types";
 import ChatMarkdown from "../ChatMarkdown";
-import { GitForkIcon, ReplyIcon } from "lucide-react";
+import { ArrowRightLeftIcon, GitForkIcon, ReplyIcon, ScaleIcon } from "lucide-react";
+import { emitHeheHandoffRequest } from "~/hehe/botStore";
 import { captureAssistantMessageOpening } from "~/lib/assistantTextSelection";
 import { responseContextRecord } from "~/lib/composerContextRecords";
 import { Button } from "../ui/button";
@@ -239,6 +240,9 @@ function AssistantMessageMeta({
       {!message.streaming && projectedItem ? (
         <AssistantReplyButton message={message} itemId={projectedItem.sourceItemId} />
       ) : null}
+      {!message.streaming && projectedItem && message.text.trim().length > 0 ? (
+        <AssistantHeheRelayActions message={message} />
+      ) : null}
       {!message.streaming && (
         <SharedTooltipTrigger
           render={<p className="text-muted-foreground text-xs tabular-nums" />}
@@ -297,6 +301,70 @@ function AssistantReplyButton({ message, itemId }: { message: ChatMessage; itemI
     >
       <ReplyIcon className="size-3" />
     </SharedTooltipTrigger>
+  );
+}
+
+function AssistantHeheRelayActions({ message }: { readonly message: ChatMessage }) {
+  const gt = useGT();
+  const excerpt = message.text.trim().slice(0, 600);
+
+  return (
+    <>
+      <SharedTooltipTrigger
+        render={
+          <Button
+            type="button"
+            size="xs"
+            variant="ghost-muted"
+            aria-label={gt("Hand off plan to @开发")}
+            onClick={() => {
+              emitHeheHandoffRequest({
+                mode: "implement",
+                botHandle: "开发",
+                prompt: [
+                  "@开发 请严格按照上方敲定的方案与项目代码隔离红线开始分步实现，完成后主动运行类型检查与编译验证。",
+                  "",
+                  "参考上轮方案要点：",
+                  `> ${excerpt.replaceAll("\n", "\n> ")}`,
+                ].join("\n"),
+              });
+            }}
+          />
+        }
+        label={
+          <>
+            <T>交给 @开发 按此方案落地（自动切换编码引擎）</T>
+          </>
+        }
+      >
+        <ArrowRightLeftIcon className="size-3" />
+      </SharedTooltipTrigger>
+      <SharedTooltipTrigger
+        render={
+          <Button
+            type="button"
+            size="xs"
+            variant="ghost-muted"
+            aria-label={gt("Cross-model review with @审代码")}
+            onClick={() => {
+              emitHeheHandoffRequest({
+                mode: "review",
+                botHandle: "审代码",
+                prompt:
+                  "@审代码 请运行 git status 与 git diff 对当前未提交改动执行严格异构交叉审查：重点核查是否越界修改禁改模块、接口字段是否遗漏、以及潜在边界 Bug。",
+              });
+            }}
+          />
+        }
+        label={
+          <>
+            <T>交给 @审代码 异构盲审 Diff 与红线</T>
+          </>
+        }
+      >
+        <ScaleIcon className="size-3" />
+      </SharedTooltipTrigger>
+    </>
   );
 }
 

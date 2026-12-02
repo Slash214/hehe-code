@@ -650,6 +650,20 @@ export function applyServerSettingsPatch(
       ? { mcpServers: mergeSettingsEntries(current.mcpServers, mcpServersPatch) }
       : {}),
     ...(patch.disabledSkills !== undefined ? { disabledSkills: patch.disabledSkills } : {}),
+    ...(patch.heheStudio !== undefined
+      ? {
+          heheStudio: {
+            ...current.heheStudio,
+            ...(patch.heheStudio.bots !== undefined ? { bots: patch.heheStudio.bots } : {}),
+            ...(patch.heheStudio.guardrails !== undefined
+              ? { guardrails: patch.heheStudio.guardrails }
+              : {}),
+            ...(patch.heheStudio.quickPrompts !== undefined
+              ? { quickPrompts: patch.heheStudio.quickPrompts }
+              : {}),
+          },
+        }
+      : {}),
     ...(patch.sourceControlWriterModelSelection !== undefined
       ? { sourceControlWriterModelSelection: patch.sourceControlWriterModelSelection }
       : {}),

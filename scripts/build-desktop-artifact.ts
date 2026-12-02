@@ -2971,11 +2971,11 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
       executableName: "t3code",
       icon: "icons",
       category: "Development",
-      synopsis: "Desktop GUI for coding agents",
-      maintainer: "T3 Tools <hello@t3.codes>",
+      synopsis: "呵呵 Code · Multi-Agent Studio",
+      maintainer: "Slash214 <https://github.com/Slash214/hehe-code>",
       protocols: [
         {
-          name: "T3 Code",
+          name: "呵呵 Code",
           schemes: ["t3code", "t3code-dev"],
         },
       ],
@@ -3982,10 +3982,10 @@ const buildDesktopArtifactUnlocked = Effect.fn("buildDesktopArtifactUnlocked")(f
     private: true,
     packageManager: rootPackageJson.packageManager,
     description:
-      "T3 Code is an open-source desktop app for coding agents. Work with your existing agent subscriptions, review code changes, and run commands in your projects. Connect from desktop, web, or mobile to continue working remotely.",
+      "呵呵 Code (Hehe Code) — Personal Multi-Agent Studio built on T3 Code for Codex (GPT), Grok Build (Cursor), Antigravity (Gemini), and Claude.",
     license: "MIT",
-    homepage: "https://t3.codes",
-    author: "T3 Tools",
+    homepage: "https://github.com/Slash214/hehe-code",
+    author: "Slash214",
     main: "apps/desktop/dist-electron/boot.cjs",
     build: yield* createBuildConfig(
       options.platform,

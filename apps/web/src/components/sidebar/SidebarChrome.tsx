@@ -1,9 +1,9 @@
 import {
   ArrowLeftIcon,
   ArrowRightIcon,
+  BotIcon,
   ChartNoAxesColumnIcon,
   SettingsIcon,
-  SmartphoneIcon,
 } from "lucide-react";
 import { useHeheAttentionCount } from "../../hehe/HeheStudioDialog";
 import { openHeheStudioDialog } from "../../hehe/studioStore";
@@ -196,13 +196,13 @@ function SidebarBrand({ onBackdrop }: { onBackdrop: boolean }) {
 
 function SidebarBrandMark({ onBackdrop }: { onBackdrop: boolean }) {
   return (
-    <span className="inline-flex min-w-0 items-baseline gap-1 text-sm font-medium tracking-tight">
+    <span className="inline-flex min-w-0 items-center gap-1.5 text-sm font-medium tracking-tight">
       {/* oxlint-disable-next-line t3code/no-untranslated-copy -- Hehe Code brand wordmark */}
-      <T3Wordmark aria-label="呵呵" className="h-[1cap] w-auto shrink-0" />
+      <T3Wordmark aria-label="呵呵" className="h-3.5 w-auto shrink-0" />
       <span
         className={cn(
-          "truncate [text-box:trim-both_cap_alphabetic] supports-[text-box:trim-both_cap_alphabetic]:py-1",
-          onBackdrop ? "text-white/70" : "text-muted-foreground",
+          "truncate font-semibold",
+          onBackdrop ? "text-white/75" : "text-muted-foreground",
         )}
       >
         {/* oxlint-disable-next-line t3code/no-untranslated-copy -- product wordmark */}
@@ -222,23 +222,22 @@ function SidebarUtilityItem({
   onClick: () => void;
 }) {
   return (
-    <SidebarMenuItem className="shrink-0">
-      <SharedTooltipTrigger
-        render={
-          <SidebarMenuButton aria-label={label} onClick={onClick} size="icon">
-            <m.span
-              whileHover={{ y: -1.5, scale: 1.1 }}
-              whileTap={{ scale: 0.94 }}
-              transition={{ type: "spring", stiffness: 360, damping: 20 }}
-              className="inline-flex items-center justify-center"
-            >
-              {icon}
-            </m.span>
-          </SidebarMenuButton>
-        }
-        label={label}
-      />
-    </SidebarMenuItem>
+    <SharedTooltipTrigger
+      render={
+        <m.button
+          type="button"
+          aria-label={label}
+          onClick={onClick}
+          whileHover={{ y: -1, scale: 1.06 }}
+          whileTap={{ scale: 0.94 }}
+          transition={{ type: "spring", stiffness: 400, damping: 22 }}
+          className="inline-flex size-7 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring [&_svg]:size-4"
+        >
+          {icon}
+        </m.button>
+      }
+      label={label}
+    />
   );
 }
 
@@ -286,6 +285,13 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
     void navigateToMainApp();
   };
 
+  const studioTooltipLabel =
+    pendingCount > 0
+      ? `${gt("呵呵工作台")} (${pendingCount} ${gt("待审批")})`
+      : runningCount > 0
+        ? `${gt("呵呵工作台")} (${runningCount} ${gt("运行中")})`
+        : gt("呵呵工作台 · 移动监工 / @Bots / 控屏");
+
   return (
     <SidebarMenu className="flex-row items-center">
       {isOnUtilityPage ? (
@@ -298,49 +304,78 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
           </SidebarMenuButton>
         </SidebarMenuItem>
       ) : (
-        <>
-          <SidebarUtilityItem
-            icon={<SettingsIcon />}
-            label={gt("Settings")}
-            onClick={handleSettingsClick}
-          />
-          {pullRequestsSupported ? (
+        <div className="flex min-w-0 flex-1 items-center justify-between gap-1">
+          <div className="flex min-w-0 items-center gap-0.5">
             <SidebarUtilityItem
-              icon={<PullRequestGlyph.pullRequest />}
-              label={gt("Pull requests")}
-              onClick={handlePullRequestsClick}
+              icon={<SettingsIcon />}
+              label={gt("Settings")}
+              onClick={handleSettingsClick}
             />
-          ) : null}
-          {issuesSupported ? (
+            {pullRequestsSupported ? (
+              <SidebarUtilityItem
+                icon={<PullRequestGlyph.pullRequest />}
+                label={gt("Pull requests")}
+                onClick={handlePullRequestsClick}
+              />
+            ) : null}
+            {issuesSupported ? (
+              <SidebarUtilityItem
+                icon={<IssueGlyph.issue />}
+                label={gt("Issues", { $context: "sidebar link to the list of issues" })}
+                onClick={handleIssuesClick}
+              />
+            ) : null}
             <SidebarUtilityItem
-              icon={<IssueGlyph.issue />}
-              label={gt("Issues", { $context: "sidebar link to the list of issues" })}
-              onClick={handleIssuesClick}
+              icon={<ChartNoAxesColumnIcon />}
+              label={gt("Usage")}
+              onClick={handleUsageClick}
             />
-          ) : null}
-          <SidebarUtilityItem
-            icon={<ChartNoAxesColumnIcon />}
-            label={gt("Usage")}
-            onClick={handleUsageClick}
-          />
-          <SidebarUtilityItem
-            icon={<SmartphoneIcon />}
-            label={
-              pendingCount > 0
-                ? `${gt("呵呵工作台")} (${pendingCount} ${gt("待审批")})`
-                : runningCount > 0
-                  ? `${gt("呵呵工作台")} (${runningCount} ${gt("运行中")})`
-                  : gt("呵呵工作台 · 移动监工与 @Bot")
+            <SidebarThreadUndoNotice />
+            <SidebarUpdatePill />
+          </div>
+
+          <SharedTooltipTrigger
+            render={
+              <m.button
+                type="button"
+                aria-label={studioTooltipLabel}
+                whileHover={{ y: -1, scale: 1.03 }}
+                whileTap={{ scale: 0.96 }}
+                transition={{ type: "spring", stiffness: 400, damping: 22 }}
+                onClick={() => {
+                  closeMobileSidebar();
+                  openHeheStudioDialog("supervisor");
+                }}
+                className={cn(
+                  "inline-flex h-7 shrink-0 items-center gap-1 rounded-lg px-2 text-xs font-medium transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+                  pendingCount > 0
+                    ? "bg-primary text-primary-foreground hover:bg-primary/90"
+                    : "bg-primary/10 text-primary hover:bg-primary/15",
+                )}
+              >
+                <BotIcon aria-hidden="true" className="size-3.5 shrink-0" />
+                <span>
+                  <T>工作台</T>
+                </span>
+                {pendingCount > 0 ? (
+                  <span className="rounded-full bg-primary-foreground/20 px-1 text-2xs tabular-nums">
+                    {pendingCount}
+                  </span>
+                ) : runningCount > 0 ? (
+                  <span className="size-1.5 rounded-full bg-primary animate-pulse" />
+                ) : null}
+              </m.button>
             }
-            onClick={() => {
-              closeMobileSidebar();
-              openHeheStudioDialog("supervisor");
-            }}
+            label={studioTooltipLabel}
           />
-        </>
+        </div>
       )}
-      <SidebarThreadUndoNotice />
-      <SidebarUpdatePill />
+      {isOnUtilityPage ? (
+        <>
+          <SidebarThreadUndoNotice />
+          <SidebarUpdatePill />
+        </>
+      ) : null}
     </SidebarMenu>
   );
 });
