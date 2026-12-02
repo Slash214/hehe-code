@@ -381,8 +381,9 @@ export function resolveMultipleModelTargets(input: {
   readonly selections: ReadonlyArray<ModelSelection>;
   readonly providerInstanceEntries: ReadonlyArray<ProviderInstanceEntry>;
   readonly messageText: string;
+  readonly botTargetKey?: string | null | undefined;
 }): Array<MultipleModelTarget | { readonly error: string }> {
-  const { messageText } = input;
+  const { messageText, botTargetKey } = input;
   return input.selections.map((selection) => {
     const provider = input.providerInstanceEntries.find(
       (entry) => entry.instanceId === selection.instanceId,
@@ -411,6 +412,7 @@ export function resolveMultipleModelTargets(input: {
         models: provider.models,
         effort: providerState.promptEffort,
         text: messageText || ATTACHMENT_ONLY_BOOTSTRAP_PROMPT,
+        botTargetKey,
       }),
     };
   });

@@ -52,6 +52,7 @@ import type { ComposerCommandItem } from "./ComposerCommandMenu";
 import { matchComposerModelItems } from "./composerModelMentions";
 import type { ModelEsque } from "./providerIconUtils";
 import type { ProviderInstanceEntry } from "../../providerInstances";
+import { matchComposerBotPresets, useHeheBots } from "../../hehe/botStore";
 import {
   searchSlashCommandItems,
   slashCommandItemsForPromptPosition,
@@ -109,6 +110,7 @@ export function useComposerMenuItems({
 }) {
   const gt = useGT();
   const messages = useMessages();
+  const heheBots = useHeheBots();
   // Thread mentions rank by recency as of when the composer mounted.
   const [now] = useState(() => Date.now());
   const composerTriggerKind = composerTrigger?.kind ?? null;
@@ -212,6 +214,15 @@ export function useComposerMenuItems({
     if (!composerTrigger) return [];
     if (composerTrigger.kind === "path") {
       return [
+        ...(questionAttachmentTarget === null
+          ? matchComposerBotPresets(heheBots, composerTrigger.query).map((bot) => ({
+              id: `bot:${bot.id}`,
+              type: "bot" as const,
+              bot,
+              label: `@${bot.handle} · ${bot.name}`,
+              description: bot.description,
+            }))
+          : []),
         ...matchComposerThreadItems(
           {
             shells: environmentThreadShells,

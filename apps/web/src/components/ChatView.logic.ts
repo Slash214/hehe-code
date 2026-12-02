@@ -109,6 +109,7 @@ import {
   resolveSelectableProviderInstanceEntry,
   type ProviderInstanceEntry,
 } from "../providerInstances";
+import { applyHeheBotRolePrompt, resolveOutgoingHeheBot } from "../hehe/botStore";
 
 type ThreadProjection = EnvironmentThread["projection"];
 type ThreadStructureRow = ThreadStructure["visibleTurnItems"][number];
@@ -1230,10 +1231,14 @@ export function formatOutgoingPrompt(params: {
   models: ReadonlyArray<ServerProvider["models"][number]>;
   effort: string | null;
   text: string;
+  botTargetKey?: string | null | undefined;
 }): string {
+  const bot = resolveOutgoingHeheBot(params.text, params.botTargetKey);
+  const effectiveEffort = params.effort ?? bot?.preferredEffort ?? null;
   const caps = getProviderModelCapabilities(params.models, params.model, params.provider);
-  const promptEffort = resolvePromptInjectedEffort(caps, params.effort);
-  return applyClaudePromptEffortPrefix(params.text, promptEffort);
+  const promptEffort = resolvePromptInjectedEffort(caps, effectiveEffort);
+  const withBotPrompt = applyHeheBotRolePrompt(params.text, bot);
+  return applyClaudePromptEffortPrefix(withBotPrompt, promptEffort);
 }
 
 export function isCompactCommandMessage(message: ChatMessage): boolean {

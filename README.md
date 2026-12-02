@@ -15,10 +15,10 @@
   - 默认关闭高频细粒度 `*.trace.ndjson` 磁盘刷写（仅在设置 `HEHECODE_TRACE_FILE=1` 时按需开启诊断）。
   - 优化 Electron 预加载层高频同步 IPC（`sendSync`）调用缓存，消除输入框打字与切换时的渲染阻塞。
   - 默认关闭 Windows 下高 GPU 开销的毛玻璃模糊合成。
-- **`@Bot` 专属智能体团队（Phase 2 规划）**
-  - 自定义预设 Bot（绑定专属模型、推理档位、System Prompt、MCP/Skills 与目标主机），输入框通过 `@` 一键唤起与会话内无缝接力。
-- **iOS 远程进度看板与审批闭环（Phase 2 规划）**
-  - Tailscale 私网 HTTPS + iOS Safari 主屏幕 PWA（`呵呵 Code`）+ **Bark（APNs）** 秒级锁屏通知，任务待审批、完成或异常时一键跳回处理。
+- **`@Bot` 专属智能体团队（Phase 2 已落地）**
+  - 内置 `@架构`（高推理拆解方案）及一键模板（`@开发`、`@审代码`、`@控屏`），输入框敲击 `@` 置顶唤起专属 Bot、自动切换权限与推理档位，并支持会话中途 `@` 无缝接力。
+- **iOS 远程进度看板与审批闭环（Phase 2 已落地）**
+  - 内置「呵呵工作台 · 移动监工看板」+ 服务端 **Bark（APNs）** 锁屏通知服务，搭配 Tailscale 私网与 iPhone Safari 主屏幕 PWA，任务待审批、完成或异常时秒推锁屏通知并一键跳回拍板。
 - **已登录浏览器与后台桌面操控增强（Phase 3 规划）**
   - 深度联动 **[ego lite](https://github.com/citrolabs/ego-lite)**（一键复用 Chrome 登录态，多 Agent 独立后台 Space 并行不抢标签页）。
   - 深度接入 **[Cua Driver](https://cua.ai/docs/cua-driver)**（Win32 / UI Automation / Accessibility 语义节点后台操控，多步动作打包执行，不抢物理鼠标）。

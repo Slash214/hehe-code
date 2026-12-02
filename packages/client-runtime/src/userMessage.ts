@@ -32,6 +32,19 @@ export const IDLE_COMPACTION_TITLES = {
 
 const LEGACY_AUTOMATION_PREFIX = /^\[Triggered by schedule task: [^\r\n]+\]\r?\n\r?\n/;
 const LEGACY_AUTOMATION_MESSAGE_ID = /^scheduled-task-message:(.+):\d+:(?:scheduled|manual)$/;
+const HEHE_BOT_ROLE_PATTERN =
+  /^(Ultrathink:\r?\n)?<hehe_bot_role\s+handle="([^"]+)"\s+name="([^"]*)">[\s\S]*?<\/hehe_bot_role>\r?\n\r?\n/u;
+
+function stripHeheBotRolePrompt(text: string): string {
+  const match = HEHE_BOT_ROLE_PATTERN.exec(text);
+  if (!match) return text;
+  const ultrathinkPrefix = match[1] ?? "";
+  const handle = (match[2] ?? "").trim();
+  const body = text.slice(match[0].length);
+  const bodyShowsHandle = handle.length > 0 && body.toLowerCase().includes(handle.toLowerCase());
+  const visibleBody = handle.length > 0 && !bodyShowsHandle ? `${handle} ${body}` : body;
+  return `${ultrathinkPrefix}${visibleBody}`;
+}
 
 export function resolveUserMessageFileCards(message: {
   readonly text: string;
@@ -105,9 +118,10 @@ export function resolveUserMessagePresentation(message: {
       scheduledTaskId: legacyTaskId === undefined ? undefined : ScheduledTaskId.make(legacyTaskId),
     };
   }
+  const unwrappedText = stripHeheBotRolePrompt(message.text);
   return {
     // The agent needs words to start a turn; people sent only the attachments.
-    text: isAttachmentOnlyBootstrapPrompt(message.text) ? "" : message.text,
+    text: isAttachmentOnlyBootstrapPrompt(unwrappedText) ? "" : unwrappedText,
     attribution:
       message.createdBy !== "agent"
         ? null

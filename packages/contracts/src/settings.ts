@@ -1186,6 +1186,24 @@ export type BackgroundActivitySettings = typeof BackgroundActivitySettings.Type;
 export const ResponseStreamingMode = Schema.Literals(["turn", "paragraph"]);
 export type ResponseStreamingMode = typeof ResponseStreamingMode.Type;
 
+export const DEFAULT_HEHE_BARK_SERVER_URL = "https://api.day.app";
+export const DEFAULT_HEHE_BARK_SOUND = "minuet";
+
+export const HeheBarkSettings = Schema.Struct({
+  enabled: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
+  serverUrl: TrimmedString.pipe(
+    Schema.withDecodingDefault(Effect.succeed(DEFAULT_HEHE_BARK_SERVER_URL)),
+  ),
+  deviceKey: TrimmedString.pipe(Schema.withDecodingDefault(Effect.succeed(""))),
+  publicWebBaseUrl: TrimmedString.pipe(Schema.withDecodingDefault(Effect.succeed(""))),
+  notifyOnApproval: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
+  notifyOnCompleted: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
+  notifyOnFailed: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
+  sound: TrimmedString.pipe(Schema.withDecodingDefault(Effect.succeed(DEFAULT_HEHE_BARK_SOUND))),
+  testRequestedAt: TrimmedString.pipe(Schema.withDecodingDefault(Effect.succeed(""))),
+});
+export type HeheBarkSettings = typeof HeheBarkSettings.Type;
+
 /** `on-request`: agents report only when the user asks. `auto`: they also report on their own. */
 export const AgentFeedbackMode = Schema.Literals(["off", "on-request", "auto"]);
 export type AgentFeedbackMode = typeof AgentFeedbackMode.Type;
@@ -1649,6 +1667,7 @@ export const ServerSettings = Schema.Struct({
     Schema.withDecodingDefault(Effect.succeed({})),
   ),
   observability: ObservabilitySettings.pipe(Schema.withDecodingDefault(Effect.succeed({}))),
+  heheBark: HeheBarkSettings.pipe(Schema.withDecodingDefault(Effect.succeed({}))),
   sourceControlHosts: Schema.Record(Schema.String, SourceControlHostSettings).pipe(
     Schema.withDecodingDefault(Effect.succeed({})),
   ),
@@ -2050,6 +2069,19 @@ export const ServerSettingsPatch = Schema.Struct({
       otlpTracesUrl: Schema.optionalKey(TrimmedString),
       otlpMetricsUrl: Schema.optionalKey(TrimmedString),
       otlpLogsUrl: Schema.optionalKey(TrimmedString),
+    }),
+  ),
+  heheBark: Schema.optionalKey(
+    Schema.Struct({
+      enabled: Schema.optionalKey(Schema.Boolean),
+      serverUrl: Schema.optionalKey(TrimmedString),
+      deviceKey: Schema.optionalKey(TrimmedString),
+      publicWebBaseUrl: Schema.optionalKey(TrimmedString),
+      notifyOnApproval: Schema.optionalKey(Schema.Boolean),
+      notifyOnCompleted: Schema.optionalKey(Schema.Boolean),
+      notifyOnFailed: Schema.optionalKey(Schema.Boolean),
+      sound: Schema.optionalKey(TrimmedString),
+      testRequestedAt: Schema.optionalKey(TrimmedString),
     }),
   ),
   /** Merges per host, replacing patched fields whole; redaction markers retain secrets, empty secrets remove them. A non-empty token map keeps the saved tokens of hosts it omits; an empty map clears them all. */

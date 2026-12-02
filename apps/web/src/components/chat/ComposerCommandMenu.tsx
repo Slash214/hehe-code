@@ -17,6 +17,7 @@ import {
 } from "@t3tools/contracts";
 import {
   BlocksIcon,
+  BotIcon,
   FolderIcon,
   MessagesSquareIcon,
   PackageIcon,
@@ -24,6 +25,7 @@ import {
   UserRoundIcon,
   type LucideIcon,
 } from "lucide-react";
+import type { HeheBotPreset } from "../../hehe/botStore";
 import { msg, useGT, useMessages } from "gt-react";
 import { memo, useLayoutEffect, useRef, useState } from "react";
 
@@ -39,6 +41,13 @@ import { ComposerBanner } from "./ComposerBanner";
 import { resolvePullRequestState } from "../pullRequest/pullRequestPresentation";
 
 export type ComposerCommandItem =
+  | {
+      id: string;
+      type: "bot";
+      bot: HeheBotPreset;
+      label: string;
+      description: string;
+    }
   | {
       id: string;
       type: "path";
@@ -256,6 +265,9 @@ const ComposerCommandMenuItem = memo(function ComposerCommandMenuItem(props: {
         props.onSelect(props.item);
       }}
     >
+      {props.item.type === "bot" ? (
+        <BotIcon aria-hidden="true" className="size-4 shrink-0 text-primary" />
+      ) : null}
       {props.item.type === "path" ? (
         <PierreEntryIcon
           pathValue={props.item.path}
@@ -315,6 +327,12 @@ const ComposerCommandMenuItem = memo(function ComposerCommandMenuItem(props: {
           </TooltipTrigger>
           <TooltipPopup>{props.item.description}</TooltipPopup>
         </Tooltip>
+        {props.item.type === "bot" ? (
+          <Badge className="ms-auto" variant="secondary">
+            {/* oxlint-disable-next-line t3code/no-untranslated-copy -- Hehe Code custom bot tag */}
+            {"我的 Bot"}
+          </Badge>
+        ) : null}
         {skillSourceKind ? (
           <SkillSourceBadge
             kind={skillSourceKind}

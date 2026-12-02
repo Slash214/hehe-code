@@ -1157,6 +1157,7 @@ export function useComposerSend(input: ComposerSendInput) {
       models: ctxSelectedProviderModels,
       effort: ctxSelectedPromptEffort,
       text: messageTextForSend || ATTACHMENT_ONLY_BOOTSTRAP_PROMPT,
+      botTargetKey: composerTargetKey(composerDraftTarget),
     });
     if (
       isCurrentRouteThread() &&
@@ -1173,6 +1174,7 @@ export function useComposerSend(input: ComposerSendInput) {
       selections: multipleModelSelections ?? [],
       providerInstanceEntries,
       messageText: messageTextForSend,
+      botTargetKey: composerTargetKey(composerDraftTarget),
     })) {
       if ("error" in resolved) {
         setThreadError(threadIdForSend, resolved.error);

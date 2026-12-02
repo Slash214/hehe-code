@@ -263,7 +263,9 @@ import { observeResize } from "~/lib/observeResize";
 const isEnvironmentRequestInvalidError = Schema.is(EnvironmentRequestInvalidError);
 import { toastManager } from "../ui/toast";
 import { m as resolveMessage } from "../../i18n/messages";
-import { BuildingIcon, PlayIcon, ReplyIcon } from "lucide-react";
+import { BotIcon, BuildingIcon, PlayIcon, ReplyIcon, XIcon } from "lucide-react";
+import { setActiveComposerBot, useActiveComposerBot } from "../../hehe/botStore";
+import { openHeheStudioDialog } from "../../hehe/studioStore";
 import { useNavigate } from "@tanstack/react-router";
 import { assistantCitationLabel } from "@t3tools/shared/assistantCitations";
 import { assistantCitationNavigation } from "../../lib/assistantCitationNavigation";
@@ -667,6 +669,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
   });
   const primaryEnvironmentId = usePrimaryEnvironmentId();
   const composerDraftTargetKey = composerTargetKey(composerDraftTarget);
+  const activeHeheBot = useActiveComposerBot(composerDraftTargetKey);
   const {
     heldRequestIds,
     onDraftChange: onTypingGuardDraftChange,
@@ -2267,6 +2270,35 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
         addComposerDraftReviewComment(composerDraftTarget, comment, {
           appendReference: false,
         });
+        setComposerHighlightedItemId(null);
+      }
+      return;
+    }
+    if (item.type === "bot") {
+      if (trigger.kind !== "path") return;
+      const replacement = `@${item.bot.handle} `;
+      const replacementRangeEnd = extendReplacementRangeForTrailingSpace(
+        snapshot.value,
+        trigger.rangeEnd,
+        replacement,
+      );
+      const applied = applyPromptReplacement(trigger.rangeStart, replacementRangeEnd, replacement, {
+        expectedText: snapshot.value.slice(trigger.rangeStart, replacementRangeEnd),
+      });
+      if (applied) {
+        setActiveComposerBot(composerDraftTargetKey, item.bot.id);
+        if (item.bot.runtimeMode && compatibleRuntimeModes.includes(item.bot.runtimeMode)) {
+          handleRuntimeModeChange(item.bot.runtimeMode);
+        }
+        if (
+          item.bot.preferredInstanceId &&
+          item.bot.preferredModel &&
+          getModelDisabledReason(item.bot.preferredInstanceId, item.bot.preferredModel) === null
+        ) {
+          onProviderModelSelect(item.bot.preferredInstanceId, item.bot.preferredModel, {
+            focusComposer: false,
+          });
+        }
         setComposerHighlightedItemId(null);
       }
       return;
@@ -4117,6 +4149,32 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
               {composerAttachmentMediaRow}
 
               {composerAttachmentFileList}
+
+              {activeHeheBot !== null && !isComposerCollapsedMobile ? (
+                <div className="mb-2 flex items-center gap-1.5">
+                  <span className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-primary/25 bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-primary">
+                    <BotIcon aria-hidden="true" className="size-3.5 shrink-0" />
+                    <span className="truncate">
+                      @{activeHeheBot.handle} · {activeHeheBot.name}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => openHeheStudioDialog("bots")}
+                      className="ml-0.5 rounded px-1 text-xs text-primary/80 hover:bg-primary/15 hover:text-primary"
+                    >
+                      <T>配置</T>
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={gt("Clear active Bot preset")}
+                      onClick={() => setActiveComposerBot(composerDraftTargetKey, null)}
+                      className="rounded-full p-0.5 text-primary/70 hover:bg-primary/15 hover:text-primary"
+                    >
+                      <XIcon aria-hidden="true" className="size-3" />
+                    </button>
+                  </span>
+                </div>
+              ) : null}
 
               <div
                 className={cn(
