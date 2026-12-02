@@ -71,6 +71,7 @@ import * as PullRequestReviewGuideService from "./pullRequest/PullRequestReviewG
 import * as ServerLifecycleEvents from "./serverLifecycleEvents.ts";
 import * as AnalyticsService from "./telemetry/AnalyticsService.ts";
 import * as BarkNotificationReactor from "./hehe/BarkNotificationReactor.ts";
+import * as ExternalAutomationReactor from "./hehe/ExternalAutomationReactor.ts";
 import * as DelegatedTaskAnalytics from "./telemetry/DelegatedTaskAnalytics.ts";
 import * as ProviderUsageAnalytics from "./telemetry/ProviderUsageAnalytics.ts";
 import * as ModelManifest from "./provider/ModelManifest.ts";
@@ -884,8 +885,13 @@ const layerRuntimeDependencies = layerRuntimeCoreDependencies.pipe(
     Layer.effectDiscard(
       Effect.gen(function* () {
         yield* (yield* BarkNotificationReactor.BarkNotificationReactor).start();
+        yield* (yield* ExternalAutomationReactor.ExternalAutomationReactor).start();
       }),
-    ).pipe(Layer.provide(BarkNotificationReactor.layer), Layer.provide(ProjectionStoreV2.layer)),
+    ).pipe(
+      Layer.provide(BarkNotificationReactor.layer),
+      Layer.provide(ExternalAutomationReactor.layer),
+      Layer.provide(ProjectionStoreV2.layer),
+    ),
   ),
   Layer.provideMerge(layerUsage),
   Layer.provideMerge(layerBackground),

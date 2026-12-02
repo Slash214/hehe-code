@@ -1204,6 +1204,21 @@ export const HeheBarkSettings = Schema.Struct({
 });
 export type HeheBarkSettings = typeof HeheBarkSettings.Type;
 
+export const HeheAutomationSettings = Schema.Struct({
+  autoProvisionSkills: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
+  egoCommand: TrimmedString.pipe(Schema.withDecodingDefault(Effect.succeed("ego"))),
+  cuaCommand: TrimmedString.pipe(Schema.withDecodingDefault(Effect.succeed("cua-driver"))),
+  egoDetected: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
+  egoVersion: TrimmedString.pipe(Schema.withDecodingDefault(Effect.succeed(""))),
+  cuaDetected: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
+  cuaVersion: TrimmedString.pipe(Schema.withDecodingDefault(Effect.succeed(""))),
+  skillsProvisionedPath: TrimmedString.pipe(Schema.withDecodingDefault(Effect.succeed(""))),
+  probeRequestedAt: TrimmedString.pipe(Schema.withDecodingDefault(Effect.succeed(""))),
+  openEgoRequestedAt: TrimmedString.pipe(Schema.withDecodingDefault(Effect.succeed(""))),
+  importChromeRequestedAt: TrimmedString.pipe(Schema.withDecodingDefault(Effect.succeed(""))),
+});
+export type HeheAutomationSettings = typeof HeheAutomationSettings.Type;
+
 /** `on-request`: agents report only when the user asks. `auto`: they also report on their own. */
 export const AgentFeedbackMode = Schema.Literals(["off", "on-request", "auto"]);
 export type AgentFeedbackMode = typeof AgentFeedbackMode.Type;
@@ -1668,6 +1683,7 @@ export const ServerSettings = Schema.Struct({
   ),
   observability: ObservabilitySettings.pipe(Schema.withDecodingDefault(Effect.succeed({}))),
   heheBark: HeheBarkSettings.pipe(Schema.withDecodingDefault(Effect.succeed({}))),
+  heheAutomation: HeheAutomationSettings.pipe(Schema.withDecodingDefault(Effect.succeed({}))),
   sourceControlHosts: Schema.Record(Schema.String, SourceControlHostSettings).pipe(
     Schema.withDecodingDefault(Effect.succeed({})),
   ),
@@ -2082,6 +2098,21 @@ export const ServerSettingsPatch = Schema.Struct({
       notifyOnFailed: Schema.optionalKey(Schema.Boolean),
       sound: Schema.optionalKey(TrimmedString),
       testRequestedAt: Schema.optionalKey(TrimmedString),
+    }),
+  ),
+  heheAutomation: Schema.optionalKey(
+    Schema.Struct({
+      autoProvisionSkills: Schema.optionalKey(Schema.Boolean),
+      egoCommand: Schema.optionalKey(TrimmedString),
+      cuaCommand: Schema.optionalKey(TrimmedString),
+      egoDetected: Schema.optionalKey(Schema.Boolean),
+      egoVersion: Schema.optionalKey(TrimmedString),
+      cuaDetected: Schema.optionalKey(Schema.Boolean),
+      cuaVersion: Schema.optionalKey(TrimmedString),
+      skillsProvisionedPath: Schema.optionalKey(TrimmedString),
+      probeRequestedAt: Schema.optionalKey(TrimmedString),
+      openEgoRequestedAt: Schema.optionalKey(TrimmedString),
+      importChromeRequestedAt: Schema.optionalKey(TrimmedString),
     }),
   ),
   /** Merges per host, replacing patched fields whole; redaction markers retain secrets, empty secrets remove them. A non-empty token map keeps the saved tokens of hosts it omits; an empty map clears them all. */

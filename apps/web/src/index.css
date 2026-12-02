@@ -2733,3 +2733,30 @@ code {
 .messages-timeline-scroll:focus-visible {
   outline: none;
 }
+
+@keyframes hehe-border-beam {
+  100% {
+    offset-distance: 100%;
+  }
+}
+
+@keyframes hehe-shiny-text {
+  0%,
+  90%,
+  100% {
+    background-position: calc(-100% - var(--shiny-width, 90px)) 0;
+  }
+  35%,
+  65% {
+    background-position: calc(100% + var(--shiny-width, 90px)) 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hehe-border-beam-runner {
+    animation: hehe-border-beam var(--border-beam-duration, 6s) infinite linear;
+  }
+  .hehe-shiny-text-runner {
+    animation: hehe-shiny-text 3.2s infinite cubic-bezier(0.6, 0.6, 0, 1);
+  }
+}

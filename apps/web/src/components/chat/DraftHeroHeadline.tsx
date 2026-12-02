@@ -1,10 +1,14 @@
 import type { DraftId } from "~/composerDraftStore";
-import { useComposerDraftStore } from "~/composerDraftStore";
+import { composerTargetKey, useComposerDraftStore } from "~/composerDraftStore";
 import { resolveEnvironmentMachineKind, type ScopedProjectRef } from "@t3tools/contracts";
 import { scopedProjectKey, scopeProjectRef } from "@t3tools/client-runtime/environment";
 import { isScratchProject } from "@t3tools/client-runtime/state/projects";
 import { T, useGT, Var } from "gt-react";
-import { FolderPlusIcon } from "lucide-react";
+import { BotIcon, FolderPlusIcon, PlusIcon } from "lucide-react";
+import { setActiveComposerBot, useActiveComposerBot, useHeheBots } from "~/hehe/botStore";
+import { openHeheStudioDialog } from "~/hehe/studioStore";
+import { BlurFade } from "../ui/blur-fade";
+import { Dock, DockItem } from "../ui/floating-dock";
 import { useAtomValue } from "@effect/atom-react";
 import { useRef, useState } from "react";
 
@@ -70,6 +74,9 @@ export function DraftHeroHeadline({
   const projects = useProjects();
   const { environments } = useEnvironments();
   const primaryEnvironmentId = usePrimaryEnvironmentId();
+  const heheBots = useHeheBots();
+  const targetKey = draftId ? composerTargetKey(draftId) : "";
+  const activeHeheBot = useActiveComposerBot(targetKey);
   // A boolean, so typing in a draft does not re-render the hero.
   const isTriageDraftPrompt = useComposerDraftStore((store) =>
     draftId ? isTriagePrompt(store.getComposerDraft(draftId)?.prompt ?? "") : false,
@@ -354,8 +361,30 @@ export function DraftHeroHeadline({
     );
   }
 
+  const selectHeroBot = (botId: string, handle: string) => {
+    if (!draftId || !targetKey) return;
+    if (activeHeheBot?.id === botId) {
+      setActiveComposerBot(targetKey, null);
+      return;
+    }
+    setActiveComposerBot(targetKey, botId);
+    const store = useComposerDraftStore.getState();
+    const currentPrompt = store.getComposerDraft(draftId)?.prompt ?? "";
+    const mentionPrefix = `@${handle}`;
+    if (!currentPrompt.toLowerCase().includes(mentionPrefix.toLowerCase())) {
+      store.setPrompt(
+        draftId,
+        currentPrompt.trim().length > 0 ? `${mentionPrefix} ${currentPrompt}` : `${mentionPrefix} `,
+      );
+    }
+  };
+
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col items-center">
+    <BlurFade
+      duration={0.28}
+      yOffset={8}
+      className="mx-auto flex w-full max-w-5xl flex-col items-center"
+    >
       {hasResolvedProject && !isScratchDraft ? (
         <DraftHeroProjectHeading projectName={activeProjectTitle ?? gt("Choose a project")}>
           {projectSelector}
@@ -378,6 +407,32 @@ export function DraftHeroHeadline({
           {isScratchDraft ? projectSelector : orStartWithoutProject}
         </p>
       )}
-    </div>
+      {draftId ? (
+        <div className="pointer-events-auto mt-3 flex max-w-full justify-center">
+          <Dock className="max-w-full overflow-x-auto">
+            {heheBots.map((bot) => (
+              <DockItem
+                key={bot.id}
+                active={activeHeheBot?.id === bot.id}
+                ariaLabel={`@${bot.handle} ${bot.name}`}
+                onClick={() => selectHeroBot(bot.id, bot.handle)}
+              >
+                <BotIcon aria-hidden="true" className="size-3.5 shrink-0" />
+                <span>@{bot.handle}</span>
+              </DockItem>
+            ))}
+            <DockItem
+              ariaLabel={gt("Manage custom Bots")}
+              onClick={() => openHeheStudioDialog("bots")}
+            >
+              <PlusIcon aria-hidden="true" className="size-3.5 shrink-0" />
+              <span>
+                <T>自定义 Bot</T>
+              </span>
+            </DockItem>
+          </Dock>
+        </div>
+      ) : null}
+    </BlurFade>
   );
 }

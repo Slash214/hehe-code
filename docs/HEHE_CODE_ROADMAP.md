@@ -44,15 +44,17 @@
 
 ---
 
-### Phase 3：融合 `ego lite`（已登录浏览器）+ `Cua Driver`（后台桌面软件控制）
+### Phase 3：融合 `ego lite`（已登录浏览器）+ `Cua Driver`（后台桌面软件控制）+ 高帧率 UI 微动效（已完成代码改造）
 
-1. **`ego lite` 深度集成（解决网页登录态、防风控与多任务并发）**
-   - 内置 `citrolabs/ego-lite`（MIT）的 `ego-browser` Skill 与状态探针，开箱即用。
-   - 首次引导一键继承本机 Chrome 登录态、Cookie、书签与扩展；每个 Agent 会话分配独立后台 **Space** 并行操作网页，不抢占日常浏览标签页。
-   - 会话栏增加 **「切到 ego Space 接手」** 快捷动作，遇到验证码或二次确认时一键切过去点一下即可继续（同时联动 Bark 推送提醒）。
+1. **`ego lite` 深度集成（`ExternalAutomationReactor.ts` + `HeheStudioDialog.tsx`）**
+   - 服务端启动自动向 `~/.agents/skills/ego-browser/SKILL.md` 下发多 Space 隔离操作规范，并自动探测本机 `ego` CLI 版本。
+   - 「呵呵工作台 · 浏览器与控屏」内置 **「一键迁移 Chrome 登录态」**（`ego import chrome`）与 **「唤起 ego 窗口接手」**（`ego open`）快捷按钮，配合 Bark 锁屏推送无缝处理二次验证。
 
-2. **`Cua Driver` 深度集成（解决 Windows / macOS 原生桌面软件操控）**
-   - 接入 `@trycua/cua-driver`（Windows 下直接走进程内 Rust 运行时：Win32 + UI Automation + 窗口消息；macOS 下走 Accessibility + 独立虚拟光标）及 `cua-driver mcp`。
-   - 默认绑定给 **`@控屏` Bot**：
-     - 直接读取目标桌面软件的原生按钮、输入框与菜单节点，后台操作不抢物理鼠标、不强制弹前台；
-     - 支持多步动作打包一次执行，大幅降低截图轮询延迟与 Token 消耗。
+2. **`Cua Driver` 深度集成（一键全局 MCP 挂载 + `@控屏` 角色内置）**
+   - 服务端自动向 `~/.agents/skills/cua-driver/SKILL.md` 下发后台虚拟光标与多步打包操作规范。
+   - 工作台提供 **「一键全局挂载 `cua-driver` MCP」** 开关，无需手改任何 JSON，所有新建/续接的智能体会话自动获得原生窗口树读取与后台虚拟光标操控能力；开箱默认内置 **`@控屏`** 角色（`full-access` 档位）。
+
+3. **克制的高帧率 UI 动效体系（`apps/web/src/components/ui/*`）**
+   - 根级挂载 `HeheMotionProvider`（`LazyMotion` + `domAnimation` + `MotionConfig reducedMotion="user"`）。
+   - 精准落点：欢迎空状态页 `AnimatedGridPattern` + `@Bot` 弹簧放大 `Dock` + `BlurFade`；运行态输入框纯 GPU `BorderBeam` 流光 + `AnimatedShinyText`；用量统计 `NumberTicker`（直接驱动 DOM 文本节点，零 React 重渲染）；审批通过轻量 `canvas-confetti`；侧边栏工具按钮弹簧反馈。
+   - **性能红线**：聊天消息列表（`LegendList`）、Diff 视图（`@pierre/diffs`）与终端（Ghostty/xterm）保持零重度动画，杜绝虚拟滚动掉帧。

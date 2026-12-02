@@ -270,6 +270,8 @@ import { useNavigate } from "@tanstack/react-router";
 import { assistantCitationLabel } from "@t3tools/shared/assistantCitations";
 import { assistantCitationNavigation } from "../../lib/assistantCitationNavigation";
 import { Button } from "../ui/button";
+import { AnimatedShinyText } from "../ui/animated-shiny-text";
+import { BorderBeam } from "../ui/border-beam";
 import { Spinner } from "../ui/spinner";
 import { useManagedPolicy } from "../../state/managedPolicy";
 import { hasProviderSetup } from "./ProviderStatusBanner";
@@ -3984,6 +3986,9 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
           data-inline-resting-controls="true"
           className={composerProviderState.composerFrameClassName}
         >
+          {phase === "running" || phase === "connecting" || isPreparingWorktree ? (
+            <BorderBeam size={115} duration={5.2} />
+          ) : null}
           <div
             ref={composerSurfaceRef}
             data-chat-composer-surface="true"
@@ -4150,29 +4155,42 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
 
               {composerAttachmentFileList}
 
-              {activeHeheBot !== null && !isComposerCollapsedMobile ? (
-                <div className="mb-2 flex items-center gap-1.5">
-                  <span className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-primary/25 bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-primary">
-                    <BotIcon aria-hidden="true" className="size-3.5 shrink-0" />
-                    <span className="truncate">
-                      @{activeHeheBot.handle} · {activeHeheBot.name}
+              {(activeHeheBot !== null ||
+                phase === "running" ||
+                phase === "connecting" ||
+                isPreparingWorktree) &&
+              !isComposerCollapsedMobile ? (
+                <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                  {activeHeheBot !== null ? (
+                    <span className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-primary/25 bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-primary">
+                      <BotIcon aria-hidden="true" className="size-3.5 shrink-0" />
+                      <span className="truncate">
+                        @{activeHeheBot.handle} · {activeHeheBot.name}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => openHeheStudioDialog("bots")}
+                        className="ml-0.5 rounded px-1 text-xs text-primary/80 hover:bg-primary/15 hover:text-primary"
+                      >
+                        <T>配置</T>
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={gt("Clear active Bot preset")}
+                        onClick={() => setActiveComposerBot(composerDraftTargetKey, null)}
+                        className="rounded-full p-0.5 text-primary/70 hover:bg-primary/15 hover:text-primary"
+                      >
+                        <XIcon aria-hidden="true" className="size-3" />
+                      </button>
                     </span>
-                    <button
-                      type="button"
-                      onClick={() => openHeheStudioDialog("bots")}
-                      className="ml-0.5 rounded px-1 text-xs text-primary/80 hover:bg-primary/15 hover:text-primary"
-                    >
-                      <T>配置</T>
-                    </button>
-                    <button
-                      type="button"
-                      aria-label={gt("Clear active Bot preset")}
-                      onClick={() => setActiveComposerBot(composerDraftTargetKey, null)}
-                      className="rounded-full p-0.5 text-primary/70 hover:bg-primary/15 hover:text-primary"
-                    >
-                      <XIcon aria-hidden="true" className="size-3" />
-                    </button>
-                  </span>
+                  ) : (
+                    <span />
+                  )}
+                  {phase === "running" || phase === "connecting" || isPreparingWorktree ? (
+                    <AnimatedShinyText>
+                      <T>思考与执行中 · 可随时补充指令</T>
+                    </AnimatedShinyText>
+                  ) : null}
                 </div>
               ) : null}
 

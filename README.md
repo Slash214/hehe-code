@@ -19,9 +19,12 @@
   - 内置 `@架构`（高推理拆解方案）及一键模板（`@开发`、`@审代码`、`@控屏`），输入框敲击 `@` 置顶唤起专属 Bot、自动切换权限与推理档位，并支持会话中途 `@` 无缝接力。
 - **iOS 远程进度看板与审批闭环（Phase 2 已落地）**
   - 内置「呵呵工作台 · 移动监工看板」+ 服务端 **Bark（APNs）** 锁屏通知服务，搭配 Tailscale 私网与 iPhone Safari 主屏幕 PWA，任务待审批、完成或异常时秒推锁屏通知并一键跳回拍板。
-- **已登录浏览器与后台桌面操控增强（Phase 3 规划）**
-  - 深度联动 **[ego lite](https://github.com/citrolabs/ego-lite)**（一键复用 Chrome 登录态，多 Agent 独立后台 Space 并行不抢标签页）。
-  - 深度接入 **[Cua Driver](https://cua.ai/docs/cua-driver)**（Win32 / UI Automation / Accessibility 语义节点后台操控，多步动作打包执行，不抢物理鼠标）。
+- **已登录浏览器与后台桌面操控增强（Phase 3 已落地）**
+  - 内置 **`@控屏`** 专属角色与服务端 `ExternalAutomationReactor`（启动自动向 `~/.agents/skills` 下发 `ego-browser` 与 `cua-driver` 标准化技能，实时探测本机工具就绪状态）。
+  - 深度联动 **[ego lite](https://github.com/citrolabs/ego-lite)**（工作台支持一键触发 `ego import chrome` 迁移 Chrome 登录态与书签，多任务独立后台 Space 并行不抢标签页，遇扫码/验证码一键唤起 `ego` 窗口人工接手）。
+  - 深度接入 **[Cua Driver](https://cua.ai/docs/cua-driver)**（工作台一键将 `cua-driver` MCP 全局挂载到所有智能体会话，后台独立虚拟光标读取原生控件树打包执行，不抢物理鼠标）。
+- **克制丝滑的高帧率 UI 动效（已落地）**
+  - 保留 `@base-ui/react` + Tailwind 4 + CVA 极速底座，按需接入 `motion`（`LazyMotion` + `domAnimation` + `m`）与 Magic UI 微交互：欢迎空状态页 `AnimatedGridPattern` + `@Bot` 悬浮 `Dock`、Agent 运行态输入框 `BorderBeam` 流光与 `AnimatedShinyText`、Token/花费统计 `NumberTicker` 零重绘滚动、审批通过礼花反馈；**严格避开聊天虚拟列表（`LegendList`）、Diff 视图与终端**，确保满帧零掉帧。
 
 完整二开架构与路线图见：[docs/HEHE_CODE_ROADMAP.md](./docs/HEHE_CODE_ROADMAP.md)。
 

@@ -1,11 +1,13 @@
 import {
-  threadRuntimeIsActive,
   type EnvironmentThreadShell,
+  threadRuntimeIsActive,
 } from "@t3tools/client-runtime/state/shell";
 import {
   DEFAULT_HEHE_BARK_SERVER_URL,
   DEFAULT_HEHE_BARK_SOUND,
   DEFAULT_SERVER_SETTINGS,
+  McpServerName,
+  TrimmedNonEmptyString,
   type RuntimeMode,
 } from "@t3tools/contracts";
 import { useNavigate } from "@tanstack/react-router";
@@ -14,9 +16,13 @@ import {
   BellRingIcon,
   BotIcon,
   CheckCircle2Icon,
+  CopyIcon,
+  ExternalLinkIcon,
+  MonitorSmartphoneIcon,
   PencilIcon,
   PlayCircleIcon,
   PlusIcon,
+  RefreshCwIcon,
   RotateCcwIcon,
   SendIcon,
   ShieldAlertIcon,
@@ -25,7 +31,9 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 
+import { AnimatedShinyText } from "../components/ui/animated-shiny-text";
 import { Badge } from "../components/ui/badge";
+import { BlurFade } from "../components/ui/blur-fade";
 import { Button } from "../components/ui/button";
 import {
   Dialog,
@@ -36,9 +44,11 @@ import {
   DialogTitle,
 } from "../components/ui/dialog";
 import { Input } from "../components/ui/input";
+import { NumberTicker } from "../components/ui/number-ticker";
 import { Switch } from "../components/ui/switch";
 import { Textarea } from "../components/ui/textarea";
 import { toastManager } from "../components/ui/toast";
+import { writeTextToClipboard } from "../hooks/useCopyToClipboard";
 import { useEnvironmentSettings, useUpdatePrimarySettings } from "../hooks/useSettings";
 import { cn, randomUUID } from "../lib/utils";
 import { useVisibleThreadShells } from "../state/entities";
@@ -61,6 +71,8 @@ import {
   suggestCurrentWebOrigin,
   useHeheStudioDialogState,
 } from "./studioStore";
+
+const CUA_MCP_SERVER_NAME = McpServerName.make("cua-driver");
 
 function isNeedsAttentionShell(shell: EnvironmentThreadShell): boolean {
   return shell.hasPendingApprovals || shell.hasPendingUserInput || shell.hasActionableProposedPlan;
@@ -132,12 +144,12 @@ export function HeheStudioDialog() {
       <DialogPopup className="max-w-2xl">
         <DialogHeader>
           <DialogTitle>
-            <T>呵呵工作台 · 监工与 @Bot 中心</T>
+            <T>呵呵工作台 · 智能体与远程控制中心</T>
           </DialogTitle>
           <DialogDescription>
-            <T>手机端进度监工与审批拍板、自定义 @Bot 角色预设、iOS Bark 锁屏推送设置。</T>
+            <T>手机端监工审批、@Bot 专属角色编排、ego 浏览器与 Cua 桌面控屏、iOS 锁屏推送。</T>
           </DialogDescription>
-          <div className="mt-2 grid grid-cols-3 gap-1.5 rounded-xl bg-muted p-1">
+          <div className="mt-2 grid grid-cols-2 gap-1.5 rounded-xl bg-muted p-1 sm:grid-cols-4">
             <TabButton
               active={dialog.tab === "supervisor"}
               onClick={() => setHeheStudioDialogTab("supervisor")}
@@ -151,6 +163,12 @@ export function HeheStudioDialog() {
               icon={<BotIcon aria-hidden="true" className="size-3.5 shrink-0" />}
             />
             <TabButton
+              active={dialog.tab === "automation"}
+              onClick={() => setHeheStudioDialogTab("automation")}
+              label={gt("浏览器与控屏")}
+              icon={<MonitorSmartphoneIcon aria-hidden="true" className="size-3.5 shrink-0" />}
+            />
+            <TabButton
               active={dialog.tab === "bark"}
               onClick={() => setHeheStudioDialogTab("bark")}
               label={gt("iOS 锁屏推送")}
@@ -159,9 +177,12 @@ export function HeheStudioDialog() {
           </div>
         </DialogHeader>
         <DialogPanel className="max-h-96 sm:max-h-128">
-          {dialog.tab === "supervisor" ? <SupervisorTabPanel /> : null}
-          {dialog.tab === "bots" ? <BotsTabPanel /> : null}
-          {dialog.tab === "bark" ? <BarkTabPanel /> : null}
+          <BlurFade key={dialog.tab} duration={0.2} yOffset={4}>
+            {dialog.tab === "supervisor" ? <SupervisorTabPanel /> : null}
+            {dialog.tab === "bots" ? <BotsTabPanel /> : null}
+            {dialog.tab === "automation" ? <AutomationTabPanel /> : null}
+            {dialog.tab === "bark" ? <BarkTabPanel /> : null}
+          </BlurFade>
         </DialogPanel>
       </DialogPopup>
     </Dialog>
@@ -226,24 +247,24 @@ function SupervisorTabPanel() {
           <div className="text-xs text-muted-foreground">
             <T>待你拍板</T>
           </div>
-          <div className="mt-1 text-xl font-semibold text-primary tabular-nums">
-            {pendingShells.length}
+          <div className="mt-1 text-xl font-semibold text-primary">
+            <NumberTicker value={pendingShells.length} />
           </div>
         </div>
         <div className="rounded-xl border border-border bg-card p-3">
           <div className="text-xs text-muted-foreground">
             <T>正在运行</T>
           </div>
-          <div className="mt-1 text-xl font-semibold text-foreground tabular-nums">
-            {runningShells.length}
+          <div className="mt-1 text-xl font-semibold text-foreground">
+            <NumberTicker value={runningShells.length} />
           </div>
         </div>
         <div className="rounded-xl border border-border bg-card p-3">
           <div className="text-xs text-muted-foreground">
             <T>最近就绪</T>
           </div>
-          <div className="mt-1 text-xl font-semibold text-foreground tabular-nums">
-            {settledShells.length}
+          <div className="mt-1 text-xl font-semibold text-foreground">
+            <NumberTicker value={settledShells.length} />
           </div>
         </div>
       </div>
@@ -307,9 +328,9 @@ function SupervisorTabPanel() {
                   {shell.branch ? ` · ${shell.branch}` : ""}
                 </div>
               </div>
-              <Badge variant="secondary">
-                <T>查看进度</T>
-              </Badge>
+              <AnimatedShinyText className="shrink-0">
+                <T>思考中 · 查看</T>
+              </AnimatedShinyText>
             </button>
           ))}
         </div>
@@ -322,7 +343,7 @@ function SupervisorTabPanel() {
         </div>
         {settledShells.length === 0 && pendingShells.length === 0 && runningShells.length === 0 ? (
           <div className="rounded-xl border border-border bg-card p-4 text-xs text-muted-foreground">
-            <T>当前暂无活跃会话。在输入框敲击 @ 即可召唤 @架构 等专属 Bot 发起新任务。</T>
+            <T>当前暂无活跃会话。在输入框敲击 @ 即可召唤 @架构 或 @控屏 发起新任务。</T>
           </div>
         ) : (
           settledShells.map((shell) => (
@@ -358,6 +379,244 @@ function SupervisorTabPanel() {
             添加到主屏幕」，即可获得全屏原生 App 级体验，配合「iOS 锁屏推送」随时远程审批。
           </T>
         </p>
+      </div>
+    </div>
+  );
+}
+
+function AutomationTabPanel() {
+  const gt = useGT();
+  const primaryEnvironment = usePrimaryEnvironment();
+  const updateSettings = useUpdatePrimarySettings();
+  const persistedAutomation = useEnvironmentSettings(
+    primaryEnvironment?.environmentId ?? ("local" as never),
+    (settings) => settings.heheAutomation,
+  );
+  const persistedMcpServers = useEnvironmentSettings(
+    primaryEnvironment?.environmentId ?? ("local" as never),
+    (settings) => settings.mcpServers,
+  );
+
+  const automation = primaryEnvironment
+    ? persistedAutomation
+    : DEFAULT_SERVER_SETTINGS.heheAutomation;
+  const mcpServers = primaryEnvironment ? persistedMcpServers : DEFAULT_SERVER_SETTINGS.mcpServers;
+  const cuaMcpEnabled = mcpServers[CUA_MCP_SERVER_NAME]?.enabled === true;
+
+  const toggleCuaMcp = (nextEnabled: boolean) => {
+    if (nextEnabled) {
+      updateSettings({
+        mcpServers: {
+          [CUA_MCP_SERVER_NAME]: {
+            enabled: true,
+            transport: {
+              type: "stdio",
+              command: TrimmedNonEmptyString.make("npx"),
+              args: ["-y", "@trycua/cua-driver", "mcp"],
+              env: [],
+            },
+          },
+        },
+      });
+      toastManager.add({
+        type: "success",
+        title: gt("已挂载 Cua Driver MCP"),
+        description: gt("所有新建或续接的智能体会话均可直接调用后台虚拟光标操控桌面软件。"),
+      });
+    } else {
+      updateSettings({
+        mcpServers: {
+          [CUA_MCP_SERVER_NAME]: null,
+        },
+      });
+      toastManager.add({
+        type: "info",
+        title: gt("已移除 Cua Driver MCP 挂载"),
+      });
+    }
+  };
+
+  const copyCommand = (cmd: string, label: string) => {
+    void writeTextToClipboard(cmd).then(() => {
+      toastManager.add({
+        type: "success",
+        title: gt("已复制命令"),
+        description: label,
+      });
+    });
+  };
+
+  return (
+    <div className="flex flex-col gap-3.5 pb-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-card p-3">
+        <div className="min-w-0 flex-1">
+          <div className="text-sm font-medium text-foreground">
+            <T>自动下发 ego-browser 与 cua-driver 智能体技能</T>
+          </div>
+          <div className="truncate text-xs text-muted-foreground">
+            {automation.skillsProvisionedPath ? (
+              `${gt("已写入目录")}: ${automation.skillsProvisionedPath}`
+            ) : (
+              <T>启动服务端时自动向 ~/.agents/skills 写入标准化操作手册</T>
+            )}
+          </div>
+        </div>
+        <div className="flex items-center gap-2">
+          <Button
+            size="xs"
+            variant="outline"
+            disabled={!primaryEnvironment}
+            onClick={() => {
+              updateSettings({
+                heheAutomation: { probeRequestedAt: createTestPushTimestamp() },
+              });
+              toastManager.add({
+                type: "info",
+                title: gt("正在重新探测本机 ego 与 Cua 环境..."),
+              });
+            }}
+          >
+            <RefreshCwIcon aria-hidden="true" className="size-3" />
+            <T>检测环境</T>
+          </Button>
+          <Switch
+            checked={automation.autoProvisionSkills}
+            disabled={!primaryEnvironment}
+            aria-label={gt("Auto-provision agent skills")}
+            onCheckedChange={(checked) =>
+              updateSettings({ heheAutomation: { autoProvisionSkills: Boolean(checked) } })
+            }
+          />
+        </div>
+      </div>
+
+      <div className="flex flex-col gap-2.5 rounded-xl border border-border bg-card p-3.5">
+        <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-sm font-semibold text-foreground">
+                <T>1. Cua Driver · 后台无感操控桌面软件</T>
+              </span>
+              <Badge variant={cuaMcpEnabled ? "default" : "secondary"} size="sm">
+                {cuaMcpEnabled ? gt("MCP 已全局挂载") : gt("MCP 未挂载")}
+              </Badge>
+              {automation.cuaDetected ? (
+                <Badge variant="outline" size="sm">
+                  {automation.cuaVersion}
+                </Badge>
+              ) : null}
+            </div>
+            <p className="mt-1 text-xs text-muted-foreground">
+              <T>
+                直接读取原生窗口按钮与输入框控件树，拥有独立虚拟光标，后台多步打包执行，不抢物理鼠标、不弹前台。
+              </T>
+            </p>
+          </div>
+          <Switch
+            checked={cuaMcpEnabled}
+            disabled={!primaryEnvironment}
+            aria-label={gt("Enable Cua Driver MCP server")}
+            onCheckedChange={(checked) => toggleCuaMcp(Boolean(checked))}
+          />
+        </div>
+        <div className="flex flex-wrap items-center gap-2 pt-1">
+          <Button
+            size="xs"
+            variant="outline"
+            onClick={() =>
+              copyCommand("npm install -g @trycua/cua-driver", "npm install -g @trycua/cua-driver")
+            }
+          >
+            <CopyIcon aria-hidden="true" className="size-3" />
+            <T>复制全局安装命令</T>
+          </Button>
+          <a
+            href="https://cua.ai/docs/cua-driver"
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center gap-1 text-xs text-primary hover:underline"
+          >
+            <T>查看 Cua Driver 文档</T>
+            <ExternalLinkIcon aria-hidden="true" className="size-3" />
+          </a>
+        </div>
+      </div>
+
+      <div className="flex flex-col gap-2.5 rounded-xl border border-border bg-card p-3.5">
+        <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-sm font-semibold text-foreground">
+                <T>2. ego lite · 人与 AI 共用的多 Space 登录态浏览器</T>
+              </span>
+              <Badge variant={automation.egoDetected ? "default" : "secondary"} size="sm">
+                {automation.egoDetected
+                  ? `${gt("已就绪")} · ${automation.egoVersion}`
+                  : gt("待安装 ego CLI")}
+              </Badge>
+            </div>
+            <p className="mt-1 text-xs text-muted-foreground">
+              <T>
+                一键继承本机 Chrome
+                登录态与书签（X、邮箱、云后台免扫码直进），每个任务运行在独立后台 Space
+                不抢当前标签页；遇验证码可随时一键切过去点一下接手。
+              </T>
+            </p>
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-2 pt-1">
+          <Button
+            size="xs"
+            disabled={!primaryEnvironment || !automation.egoDetected}
+            onClick={() => {
+              updateSettings({
+                heheAutomation: { importChromeRequestedAt: createTestPushTimestamp() },
+              });
+              toastManager.add({
+                type: "info",
+                title: gt("已触发 Chrome 登录态迁移"),
+                description: gt("正在本机执行 ego import chrome..."),
+              });
+            }}
+          >
+            <T>一键迁移 Chrome 登录态</T>
+          </Button>
+          <Button
+            size="xs"
+            variant="outline"
+            disabled={!primaryEnvironment || !automation.egoDetected}
+            onClick={() => {
+              updateSettings({
+                heheAutomation: { openEgoRequestedAt: createTestPushTimestamp() },
+              });
+              toastManager.add({
+                type: "info",
+                title: gt("正在本机唤起 ego Space 窗口"),
+              });
+            }}
+          >
+            <T>唤起 ego 窗口接手</T>
+          </Button>
+          <a
+            href="https://github.com/citrolabs/ego-lite"
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center gap-1 text-xs text-primary hover:underline"
+          >
+            <T>下载 ego lite (GitHub)</T>
+            <ExternalLinkIcon aria-hidden="true" className="size-3" />
+          </a>
+        </div>
+      </div>
+
+      <div className="rounded-xl border border-border bg-muted/45 p-3 text-xs text-muted-foreground">
+        <span className="font-medium text-foreground">
+          <T>推荐用法：</T>
+        </span>{" "}
+        <T>
+          在聊天框输入 @控屏（或点击欢迎页底部的 @控屏 Dock 图标），Agent 会自动切换到全权限档位并按
+          ego Space 隔离 + Cua 虚拟光标规范执行跨软件与网页后台任务。
+        </T>
       </div>
     </div>
   );
@@ -415,7 +674,7 @@ function BotsTabPanel() {
               setEditingDraft(null);
               toastManager.add({
                 type: "info",
-                title: gt("已恢复默认 @架构 预设"),
+                title: gt("已恢复默认 @架构 与 @控屏 预设"),
               });
             }}
           >
@@ -822,10 +1081,10 @@ export function HeheStudioSettingsRow(props: { readonly defaultTab?: HeheStudioT
     <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-muted/35 px-3.5 py-2.5">
       <div className="min-w-0 flex-1">
         <div className="text-xs font-medium text-foreground">
-          <T>呵呵工作台：iOS Bark 锁屏推送 & @Bot 角色预设</T>
+          <T>呵呵工作台：iOS 锁屏推送 · @Bot 编排 · ego 浏览器与 Cua 控屏</T>
         </div>
         <div className="text-xs text-muted-foreground">
-          <T>配置 iPhone 远程审批提醒与输入框 @架构 等专属角色。</T>
+          <T>配置 iPhone 远程审批提醒、@架构 / @控屏 角色预设及后台桌面与登录态浏览器能力。</T>
         </div>
       </div>
       <Button

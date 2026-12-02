@@ -43,6 +43,25 @@ const DEFAULT_ARCHITECT_BOT: HeheBotPreset = {
   ].join("\n"),
 };
 
+const DEFAULT_OPERATOR_BOT: HeheBotPreset = {
+  id: "builtin-operator",
+  handle: "控屏",
+  aliases: ["cua", "ego", "browser", "gui", "kongping"],
+  name: "浏览器与桌面专员",
+  description: "ego 多 Space 登录态浏览器 · Cua 后台虚拟光标操控",
+  accent: "cyan",
+  runtimeMode: "full-access",
+  preferredEffort: "medium",
+  builtIn: true,
+  systemPrompt: [
+    "你当前担任「呵呵 Code · 浏览器与桌面专员 (@控屏)」角色。",
+    "工作准则：",
+    "1. 网页后台与已登录账号操作：优先调用 ego-browser 技能（ego space create <task> / ego open <url> --space <task> / ego snapshot），复用已迁移的 Chrome 登录态，绝不抢占用户当前浏览器标签页，也绝不索要明文密码。",
+    "2. 原生桌面软件操作：优先调用 cua-driver MCP 工具或 CLI 读取原生 UI Automation / Accessibility 控件树，在后台通过虚拟光标打包执行多步点击与输入，不抢物理鼠标、不强制弹窗。",
+    "3. 遇到扫码登录、2FA 二次验证、人机验证，或涉及支付、删除数据、公开外发等不可逆操作时，立即暂停请求人工确认（触发手机端 Bark 通知），待用户点一下接手后再继续。",
+  ].join("\n"),
+};
+
 export const HEHE_STARTER_BOT_TEMPLATES: ReadonlyArray<HeheBotPreset> = [
   {
     id: "template-developer",
@@ -77,25 +96,13 @@ export const HEHE_STARTER_BOT_TEMPLATES: ReadonlyArray<HeheBotPreset> = [
       "2. 按严重程度（P0 阻断 / P1 重要 / P2 建议）列出具体文件行号与修复方案；若无实质缺陷请明确说明通过。",
     ].join("\n"),
   },
-  {
-    id: "template-operator",
-    handle: "控屏",
-    aliases: ["cua", "ego", "browser", "gui", "kongping"],
-    name: "浏览器与桌面专员",
-    description: "全权限档位 · 协同已登录网页 Space 与后台桌面操作",
-    accent: "cyan",
-    runtimeMode: "full-access",
-    preferredEffort: "medium",
-    systemPrompt: [
-      "你当前担任「呵呵 Code · 浏览器与桌面专员 (@控屏)」角色。",
-      "工作准则：",
-      "1. 优先通过结构化 CLI、无障碍树（UI Automation / Cua）或独立浏览器 Space（ego-lite）执行操作，不抢占用户前台焦点。",
-      "2. 涉及支付、删除生产数据、外发公开内容等不可逆动作时，必须暂停并请求用户确认。",
-    ].join("\n"),
-  },
+  DEFAULT_OPERATOR_BOT,
 ];
 
-const DEFAULT_BOT_LIST: ReadonlyArray<HeheBotPreset> = [DEFAULT_ARCHITECT_BOT];
+const DEFAULT_BOT_LIST: ReadonlyArray<HeheBotPreset> = [
+  DEFAULT_ARCHITECT_BOT,
+  DEFAULT_OPERATOR_BOT,
+];
 
 const VALID_ACCENTS = new Set<HeheBotAccent>(["indigo", "emerald", "amber", "cyan", "rose"]);
 const VALID_RUNTIME_MODES = new Set<RuntimeMode>([

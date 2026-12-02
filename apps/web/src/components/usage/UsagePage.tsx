@@ -55,6 +55,7 @@ import {
 } from "@t3tools/shared/usageFormat";
 import { formatUsageContractMismatch, usageSourceMessages } from "@t3tools/shared/usageFormatCopy";
 import { Button, InlineButton } from "../ui/button";
+import { NumberTicker } from "../ui/number-ticker";
 import { ProviderInstanceIcon } from "../chat/ProviderInstanceIcon";
 import {
   Menu,
@@ -707,9 +708,12 @@ function UsageOverview({
                 figureClass(loadingPartial),
               )}
             >
-              {metric === "cost"
-                ? formatUsd(merged.costUsd, locale)
-                : formatTokens(merged.totalTokens)}
+              <NumberTicker
+                value={metric === "cost" ? merged.costUsd : merged.totalTokens}
+                format={(current) =>
+                  metric === "cost" ? formatUsd(current, locale) : formatTokens(Math.round(current))
+                }
+              />
             </p>
             <p className="inline-flex items-center gap-1 text-xs text-muted-foreground">
               <span>

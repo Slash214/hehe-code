@@ -9,6 +9,7 @@ import { useHeheAttentionCount } from "../../hehe/HeheStudioDialog";
 import { openHeheStudioDialog } from "../../hehe/studioStore";
 import type { ReactNode } from "react";
 import { T, useGT } from "gt-react";
+import * as m from "motion/react-m";
 import { memo } from "react";
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 
@@ -225,7 +226,14 @@ function SidebarUtilityItem({
       <SharedTooltipTrigger
         render={
           <SidebarMenuButton aria-label={label} onClick={onClick} size="icon">
-            {icon}
+            <m.span
+              whileHover={{ y: -1.5, scale: 1.1 }}
+              whileTap={{ scale: 0.94 }}
+              transition={{ type: "spring", stiffness: 360, damping: 20 }}
+              className="inline-flex items-center justify-center"
+            >
+              {icon}
+            </m.span>
           </SidebarMenuButton>
         }
         label={label}

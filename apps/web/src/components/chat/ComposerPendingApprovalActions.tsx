@@ -7,6 +7,7 @@ import { msg, useGT, useMessages } from "gt-react";
 import { memo } from "react";
 import { EllipsisIcon, TriangleAlertIcon } from "lucide-react";
 import { Button, InlineButton } from "../ui/button";
+import { triggerSubtleConfetti } from "../ui/confetti-burst";
 import { Menu, MenuItem, MenuPopup, MenuTrigger } from "../ui/menu";
 import { composerFloatingLayerProps } from "./composerEventScope";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
@@ -68,6 +69,9 @@ export const ComposerPendingApprovalActions = memo(function ComposerPendingAppro
           "aria-description": option.warning,
           onClick: () => {
             if (!disabled && !isResponding && canRespond) {
+              if (presentation === "composer" && option.decision === "accept") {
+                triggerSubtleConfetti({ x: 0.5, y: 0.78 });
+              }
               void onRespondToApproval(requestId, option.decision);
             }
           },
