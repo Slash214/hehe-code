@@ -881,18 +881,6 @@ const layerRuntimeCoreDependencies = layerRuntimeCoreDependenciesBase.pipe(
 );
 
 const layerRuntimeDependencies = layerRuntimeCoreDependencies.pipe(
-  Layer.provideMerge(
-    Layer.effectDiscard(
-      Effect.gen(function* () {
-        yield* (yield* BarkNotificationReactor.BarkNotificationReactor).start();
-        yield* (yield* ExternalAutomationReactor.ExternalAutomationReactor).start();
-      }),
-    ).pipe(
-      Layer.provide(BarkNotificationReactor.layer),
-      Layer.provide(ExternalAutomationReactor.layer),
-      Layer.provide(ProjectionStoreV2.layer),
-    ),
-  ),
   Layer.provideMerge(layerUsage),
   Layer.provideMerge(layerBackground),
   // The same layer the event sink uses; memoized, subscriptions and batch ranking share it.
@@ -961,6 +949,16 @@ const layerMakeRoutes = Layer.mergeAll(
   // Runs moves that waited for a turn to end, and settles any a restart cut short.
   Layer.effectDiscard(
     ThreadHandoff.ThreadHandoff.pipe(Effect.flatMap((handoff) => handoff.start_())),
+  ),
+  Layer.effectDiscard(
+    Effect.gen(function* () {
+      yield* (yield* BarkNotificationReactor.BarkNotificationReactor).start();
+      yield* (yield* ExternalAutomationReactor.ExternalAutomationReactor).start();
+    }),
+  ).pipe(
+    Layer.provide(BarkNotificationReactor.layer),
+    Layer.provide(ExternalAutomationReactor.layer),
+    Layer.provide(ProjectionStoreV2.layer),
   ),
 ).pipe(
   Layer.provide(
